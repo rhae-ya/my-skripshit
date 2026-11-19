@@ -1,0 +1,37 @@
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-left">
+            <tr>
+                <th class="px-4 sm:px-5 py-2.5 font-medium w-14">No.</th>
+                <th class="px-4 sm:px-5 py-2.5 font-medium whitespace-nowrap">Tanggal</th>
+                <th class="px-4 sm:px-5 py-2.5 font-medium">Nama Produk</th>
+                <th class="px-4 sm:px-5 py-2.5 font-medium text-right whitespace-nowrap">Jumlah Terjual</th>
+                <th class="px-4 sm:px-5 py-2.5 font-medium text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+            {% for item in transaksi %}
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-4 sm:px-5 py-2.5 text-gray-400 dark:text-gray-500">{{ loop.index }}</td>
+                <td class="px-4 sm:px-5 py-2.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ item.tanggal.strftime("%d-%m-%Y") }}</td>
+                <td class="px-4 sm:px-5 py-2.5 font-medium text-gray-700 dark:text-gray-100">{{ item.product.nama_jus }}</td>
+                <td class="px-4 sm:px-5 py-2.5 text-right text-gray-600 dark:text-gray-300">{{ item.jumlah_terjual }}</td>
+                <td class="px-4 sm:px-5 py-2.5 text-right whitespace-nowrap space-x-3">
+                    <button type="button" class="js-edit-sale text-blue-500 hover:underline text-xs"
+                            data-action="{{ url_for('master.penjualan_edit', id=item.id) }}"
+                            data-tanggal="{{ item.tanggal.isoformat() }}"
+                            data-produk="{{ item.product_id }}"
+                            data-jumlah="{{ item.jumlah_terjual }}">Edit</button>
+                    <form method="POST" action="{{ url_for('master.penjualan_hapus', id=item.id) }}" class="inline"
+                          onsubmit="return confirmDelete(this, 'Hapus data penjualan ini?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="text-red-500 hover:underline text-xs">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="px-5 py-8 text-center text-gray-400 text-sm">Belum ada transaksi pada minggu ini.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

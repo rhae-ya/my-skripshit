@@ -1,0 +1,92 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ judul }} - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}{{ judul }}{% endblock %}
+
+{% block page_content %}
+<div class="max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.nama_buah.label.text }}</label>
+            {{ form.nama_buah(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="Contoh: Mangga", autofocus=true) }}
+            {% for error in form.nama_buah.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.satuan.label.text }}</label>
+            {{ form.satuan(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Satuan untuk mencatat stok. Mengganti satuan tidak mengubah angka stok.</p>
+            {% for error in form.satuan.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.satuan_resep.label.text }}</label>
+            {{ form.satuan_resep(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100") }}
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Satuan kebutuhan di Resep Produk (mis. stok Kg, resep Buah).</p>
+            {% for error in form.satuan_resep.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div id="blokKonversi" class="mb-4 hidden rounded-lg border border-amber-100 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-900/30 p-3">
+            <label class="block text-sm font-medium text-amber-700 dark:text-amber-300 mb-1">Konversi satuan</label>
+            <div class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                <span>1 <b id="lblStok">Kg</b> =</span>
+                {{ form.konversi_resep(class_="w-28 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="4", step="any", min="0.0001") }}
+                <b id="lblResep">Buah</b>
+            </div>
+            <p class="text-xs text-amber-700 dark:text-amber-300 mt-1">Isi sesuai hasil penimbangan/penghitungan aktual. Kalau dikosongkan, stok tidak akan dikurangi otomatis saat ada penjualan.</p>
+            {% for error in form.konversi_resep.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.harga.label.text }}</label>
+            {{ form.harga(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="25") }}
+            {% for error in form.harga.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.stok_saat_ini.label.text }}</label>
+                {{ form.stok_saat_ini(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="20000") }}
+                {% for error in form.stok_saat_ini.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.minimal_stok.label.text }}</label>
+                {{ form.minimal_stok(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="5000") }}
+                {% for error in form.minimal_stok.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.masa_simpan_hari.label.text }}</label>
+            {{ form.masa_simpan_hari(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="5") }}
+            {% for error in form.masa_simpan_hari.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="flex gap-3">
+            {{ form.submit(class_="flex-1 bg-brand-green hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer") }}
+            <a href="{{ url_for('master.bahan_list') }}" class="flex-1 text-center border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/40 transition">Batal</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Kolom konversi hanya muncul bila satuan stok dan satuan resep berbeda (selain Kg <-> Gram yang pasti)
+    (function () {
+        var stok = document.getElementById('{{ form.satuan.id }}');
+        var resep = document.getElementById('{{ form.satuan_resep.id }}');
+        var blok = document.getElementById('blokKonversi');
+        var teks = function (sel) { return sel.options[sel.selectedIndex].text; };
+        function perbarui() {
+            var s = stok.value, r = resep.value || s;
+            var fisik = (s === 'kg' && r === 'gram') || (s === 'gram' && r === 'kg');
+            blok.classList.toggle('hidden', s === r || fisik);
+            document.getElementById('lblStok').textContent = teks(stok);
+            document.getElementById('lblResep').textContent = resep.value ? teks(resep) : teks(stok);
+        }
+        stok.addEventListener('change', perbarui);
+        resep.addEventListener('change', perbarui);
+        perbarui();
+    })();
+</script>
+{% endblock %}

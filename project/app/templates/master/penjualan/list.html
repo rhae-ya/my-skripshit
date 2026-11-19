@@ -1,0 +1,446 @@
+{% extends "layout_app.html" %}
+{% block title %}Data Penjualan - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Data Penjualan{% endblock %}
+
+{% macro angka(n) -%}{{ "{:,}".format(n).replace(",", ".") }}{%- endmacro %}
+
+{% block page_content %}
+{% set prev_t = tahun if bulan > 1 else tahun - 1 %}
+{% set prev_b = bulan - 1 if bulan > 1 else 12 %}
+{% set next_t = tahun if bulan < 12 else tahun + 1 %}
+{% set next_b = bulan + 1 if bulan < 12 else 1 %}
+{% set default_tanggal = hari_ini.isoformat() if adalah_bulan_ini else ('%04d-%02d-01' % (tahun, bulan)) %}
+
+<div id="salesRoot"
+     data-url-minggu="{{ url_for('master.penjualan_minggu') }}"
+     data-url-tambah="{{ url_for('master.penjualan_tambah') }}"
+     data-url-export="{{ url_for('master.penjualan_export') }}"
+     data-tahun="{{ tahun }}" data-bulan="{{ bulan }}"
+     data-default-tanggal="{{ default_tanggal }}">
+
+    <!-- ===== Header & aksi utama ===== -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <div>
+            <h3 class="font-display text-xl font-semibold text-gray-800 dark:text-gray-100">Riwayat Penjualan</h3>
+            <p class="text-sm text-gray-400 dark:text-gray-500">Kelola transaksi penjualan harian per periode: tahun, bulan, dan minggu.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" data-modal-open="exportModal"
+                class="inline-flex items-center gap-1.5 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm font-medium px-3.5 py-2 rounded-lg transition">
+                <span>📤</span> Export Data
+            </button>
+            <button type="button" data-modal-open="importModal"
+                class="inline-flex items-center gap-1.5 border border-brand-orange/40 bg-brand-orange/10 text-brand-orange hover:bg-brand-orange/20 text-sm font-medium px-3.5 py-2 rounded-lg transition">
+                <span>📥</span> Import Data
+            </button>
+            <button type="button" id="btnTambah"
+                class="inline-flex items-center gap-1.5 bg-brand-green hover:bg-green-900 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+                <span class="text-base leading-none">＋</span> Tambah Penjualan
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== Kartu statistik ===== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+            <div class="w-10 h-10 rounded-xl bg-brand-green/10 flex items-center justify-center text-lg mb-3">🧾</div>
+            <p class="text-xs text-gray-400 dark:text-gray-500">Total Transaksi</p>
+            <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ angka(total_trx) }}</p>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Seluruh data tercatat</p>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-green"></div>
+        </div>
+        <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+            <div class="w-10 h-10 rounded-xl bg-brand-greenlight/15 flex items-center justify-center text-lg mb-3">🧃</div>
+            <p class="text-xs text-gray-400 dark:text-gray-500">Total Produk Terjual</p>
+            <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ angka(total_qty) }}</p>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Seluruh data tercatat</p>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-greenlight"></div>
+        </div>
+        <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+            <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">📅</div>
+            <p class="text-xs text-gray-400 dark:text-gray-500">{% if adalah_bulan_ini %}Total Transaksi Bulan Ini{% else %}Total Transaksi {{ nama_bulan }} {{ tahun }}{% endif %}</p>
+            <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ angka(ringkas_bulan.transaksi) }}</p>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">{{ angka(ringkas_bulan.terjual) }} produk terjual</p>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
+        </div>
+        <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+            <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">📈</div>
+            <p class="text-xs text-gray-400 dark:text-gray-500">
+                {% if adalah_bulan_ini %}Produk Terjual Minggu Ini{% else %}Produk Terjual Minggu {{ minggu_kartu.nomor }}{% endif %}
+            </p>
+            <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ angka(minggu_kartu.terjual) }}</p>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Minggu {{ minggu_kartu.nomor }} · {{ minggu_kartu.label }} {{ tahun }}</p>
+            <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
+        </div>
+    </div>
+
+    <!-- ===== Navigasi periode: Tahun -> Bulan ===== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 sm:p-5 mb-6">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('master.penjualan_list', tahun=tahun - 1, bulan=bulan) }}" aria-label="Tahun sebelumnya"
+                   class="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">‹</a>
+                <form method="GET" action="{{ url_for('master.penjualan_list') }}">
+                    <input type="hidden" name="bulan" value="{{ bulan }}">
+                    <label class="sr-only" for="pilihTahun">Tahun</label>
+                    <select id="pilihTahun" name="tahun" onchange="this.form.submit()"
+                        class="h-9 px-3 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+                        {% for t in daftar_tahun %}<option value="{{ t }}" {{ 'selected' if t == tahun }}>{{ t }}</option>{% endfor %}
+                    </select>
+                </form>
+                <a href="{{ url_for('master.penjualan_list', tahun=tahun + 1, bulan=bulan) }}" aria-label="Tahun berikutnya"
+                   class="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">›</a>
+            </div>
+            <a href="{{ url_for('master.penjualan_list', tahun=hari_ini.year, bulan=hari_ini.month) }}"
+               class="text-xs text-brand-greenlight hover:underline">Ke bulan ini</a>
+        </div>
+
+        <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-2">
+            {% for b in range(1, 13) %}
+            {% set info = per_bulan.get(b) %}
+            <a href="{{ url_for('master.penjualan_list', tahun=tahun, bulan=b) }}"
+               class="flex flex-col items-center py-2 rounded-xl border text-sm transition
+               {{ 'bg-brand-green border-brand-green text-white shadow-sm' if b == bulan
+                  else 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700' }}">
+                <span class="font-semibold">{{ nama_bulan_singkat[b] }}</span>
+                <span class="text-[10px] mt-0.5 {{ 'text-white/70' if b == bulan else 'text-gray-400 dark:text-gray-500' }}">
+                    {% if info %}{{ info.transaksi }} trx{% else %}kosong{% endif %}
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ===== Grafik penjualan bulanan ===== -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-6">
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">Penjualan Bulanan {{ tahun }}</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500">Total produk terjual per bulan</p>
+        </div>
+        <div class="relative h-56"><canvas id="chartBulanan"></canvas></div>
+    </div>
+
+    <!-- ===== Panel bulan terpilih ===== -->
+    <div class="mb-3 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <a href="{{ url_for('master.penjualan_list', tahun=prev_t, bulan=prev_b) }}" aria-label="Bulan sebelumnya"
+               class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 transition">‹</a>
+            <h3 class="font-display text-xl sm:text-2xl font-semibold tracking-wide text-gray-800 dark:text-gray-100 uppercase">{{ nama_bulan }} {{ tahun }}</h3>
+            <a href="{{ url_for('master.penjualan_list', tahun=next_t, bulan=next_b) }}" aria-label="Bulan berikutnya"
+               class="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 transition">›</a>
+        </div>
+        <div class="flex gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-brand-green/10 text-brand-green dark:text-green-300 font-medium">{{ angka(ringkas_bulan.transaksi) }} transaksi</span>
+            <span class="px-2.5 py-1 rounded-full bg-brand-orange/10 text-brand-orange font-medium">{{ angka(ringkas_bulan.terjual) }} produk terjual</span>
+        </div>
+    </div>
+
+    {% if ringkas_bulan.transaksi == 0 %}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-200 dark:border-gray-600 px-6 py-14 text-center">
+        <div class="text-4xl mb-3">🧃</div>
+        <p class="font-semibold text-gray-700 dark:text-gray-200">Belum ada transaksi pada {{ nama_bulan }} {{ tahun }}</p>
+        <p class="text-sm text-gray-400 dark:text-gray-500 mt-1 mb-5">Tambahkan transaksi secara manual atau impor dari file Excel, CSV, atau Word.</p>
+        <div class="flex flex-wrap justify-center gap-2">
+            <button type="button" data-action="tambah"
+                class="bg-brand-green hover:bg-green-900 text-white text-sm font-medium px-4 py-2 rounded-lg transition">＋ Tambah Penjualan</button>
+            <button type="button" data-modal-open="importModal"
+                class="border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition">📥 Import Data</button>
+        </div>
+    </div>
+    {% else %}
+    <div class="space-y-3" id="daftarMinggu">
+        {% for m in minggu_list %}
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden" data-minggu-card>
+            {% if m.transaksi > 0 %}
+            <button type="button" aria-expanded="false" aria-controls="minggu-{{ m.nomor }}"
+                    data-minggu="{{ m.nomor }}"
+                    class="js-minggu-toggle w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="shrink-0 w-9 h-9 rounded-lg bg-brand-green text-white font-display font-semibold flex items-center justify-center">{{ m.nomor }}</span>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm">Minggu {{ m.nomor }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500 truncate">{{ m.label }} {{ tahun }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 shrink-0">
+                    <div class="text-right text-xs">
+                        <p class="text-gray-700 dark:text-gray-200 font-medium">{{ angka(m.transaksi) }} transaksi</p>
+                        <p class="text-gray-400 dark:text-gray-500">{{ angka(m.terjual) }} produk terjual</p>
+                    </div>
+                    <span class="js-chevron text-gray-400 transition-transform duration-200">▾</span>
+                </div>
+            </button>
+            <div id="minggu-{{ m.nomor }}" class="hidden border-t border-gray-100 dark:border-gray-700" data-loaded="0"></div>
+            {% else %}
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 opacity-60">
+                <div class="flex items-center gap-3">
+                    <span class="shrink-0 w-9 h-9 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300 font-display font-semibold flex items-center justify-center">{{ m.nomor }}</span>
+                    <div>
+                        <p class="font-semibold text-gray-700 dark:text-gray-200 text-sm">Minggu {{ m.nomor }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">{{ m.label }} {{ tahun }}</p>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 dark:text-gray-500">Belum ada transaksi</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== Riwayat import ===== -->
+    <details class="mt-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm group">
+        <summary class="cursor-pointer select-none flex items-center justify-between px-5 py-3.5 text-sm font-semibold text-gray-600 dark:text-gray-300">
+            <span>🕘 Riwayat Import <span class="font-normal text-gray-400">({{ riwayat|length }} terakhir)</span></span>
+            <span class="text-gray-400 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="overflow-x-auto border-t border-gray-100 dark:border-gray-700">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-left text-xs">
+                    <tr>
+                        <th class="px-5 py-2.5 font-medium">Nama File</th>
+                        <th class="px-5 py-2.5 font-medium whitespace-nowrap">Waktu Import</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Berhasil</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Gagal</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Duplikat</th>
+                        <th class="px-5 py-2.5 font-medium">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    {% for r in riwayat %}
+                    <tr>
+                        <td class="px-5 py-2.5 text-gray-700 dark:text-gray-200 break-all">{{ r.nama_file }}</td>
+                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ r.waktu_import.strftime("%d-%m-%Y %H:%M") }}</td>
+                        <td class="px-5 py-2.5 text-right text-gray-700 dark:text-gray-200">{{ r.jumlah_berhasil }}</td>
+                        <td class="px-5 py-2.5 text-right text-gray-700 dark:text-gray-200">{{ r.jumlah_gagal }}</td>
+                        <td class="px-5 py-2.5 text-right text-gray-700 dark:text-gray-200">{{ r.jumlah_duplikat }}</td>
+                        <td class="px-5 py-2.5">
+                            <span class="text-xs px-2 py-0.5 rounded-full font-medium
+                                {{ 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300' if r.status == 'Berhasil'
+                                   else 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' if r.status == 'Sebagian'
+                                   else 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' if r.status == 'Dibatalkan'
+                                   else 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300' }}">{{ r.status }}</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="px-5 py-6 text-center text-gray-400 text-sm">
+                        {% if riwayat_belum_siap %}Tabel riwayat belum dibuat. Jalankan <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">flask db upgrade</code> terlebih dahulu.{% else %}Belum ada riwayat import.{% endif %}
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>
+
+<!-- ============ MODAL: Tambah / Edit ============ -->
+<div id="saleModal" class="js-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+    <div class="absolute inset-0 bg-black/40" data-modal-close></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md p-6">
+        <div class="flex items-start justify-between mb-4">
+            <h4 id="saleModalTitle" class="font-display text-lg font-semibold text-gray-800 dark:text-gray-100">Tambah Penjualan</h4>
+            <button type="button" data-modal-close class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Tutup">✕</button>
+        </div>
+        <form id="saleForm" method="POST" action="{{ url_for('master.penjualan_tambah') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="modal" value="1">
+            <input type="hidden" name="ctx_tahun" value="{{ tahun }}">
+            <input type="hidden" name="ctx_bulan" value="{{ bulan }}">
+
+            <div class="mb-4">
+                <label for="saleTanggal" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Tanggal</label>
+                <input type="date" id="saleTanggal" name="tanggal" required
+                    class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+            </div>
+            <div class="mb-4">
+                <label for="saleProduk" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Produk</label>
+                <select id="saleProduk" name="product_id" required
+                    class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+                    {% for p in produk %}<option value="{{ p.id }}">{{ p.nama_jus }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="mb-6">
+                <label for="saleJumlah" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Jumlah Terjual</label>
+                <input type="number" id="saleJumlah" name="jumlah_terjual" min="1" step="1" required placeholder="35"
+                    class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+            </div>
+            <div class="flex gap-3">
+                <button type="button" data-modal-close
+                    class="flex-1 border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">Batal</button>
+                <button type="submit"
+                    class="flex-1 bg-brand-green hover:bg-green-900 text-white font-semibold py-2.5 rounded-lg transition">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============ MODAL: Import Data ============ -->
+<div id="importModal" class="js-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="absolute inset-0 bg-black/40" data-modal-close></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between mb-1">
+            <h4 id="importModalTitle" class="font-display text-lg font-semibold text-gray-800 dark:text-gray-100">Import Data Penjualan</h4>
+            <button type="button" data-modal-close class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Tutup">✕</button>
+        </div>
+        <p class="text-sm text-gray-400 dark:text-gray-500 mb-4">Unggah data penjualan dari aplikasi lain. Anda akan melihat preview dan validasi sebelum data disimpan.</p>
+
+        <div class="text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-700 rounded-lg p-3 mb-4">
+            <p class="font-medium text-gray-600 dark:text-gray-300 mb-1.5">Format kolom yang dibutuhkan</p>
+            <table class="w-full text-left text-gray-500 dark:text-gray-400">
+                <thead><tr class="text-gray-400"><th class="pr-3 font-medium">Tanggal</th><th class="pr-3 font-medium">Nama Produk</th><th class="font-medium">Jumlah Terjual</th></tr></thead>
+                <tbody>
+                    <tr><td class="pr-3">01-11-2026</td><td class="pr-3">Jus Mangga</td><td>35</td></tr>
+                    <tr><td class="pr-3">01-11-2026</td><td class="pr-3">Jus Jeruk</td><td>20</td></tr>
+                </tbody>
+            </table>
+            <p class="mt-2 text-gray-400">File didukung: <b>.xlsx, .xls, .csv, .docx</b> (Word: hanya tabel dengan kolom di atas). Maks. 16 MB.</p>
+            <a href="{{ url_for('master.penjualan_import_template') }}" class="inline-block mt-1.5 text-blue-500 hover:underline">📥 Download contoh template CSV</a>
+        </div>
+
+        <form id="importForm" method="POST" action="{{ url_for('master.penjualan_import_upload') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" id="importFile" name="file" required accept=".xlsx,.xls,.csv,.docx"
+                class="w-full text-sm border border-gray-200 dark:border-gray-600 dark:text-gray-200 rounded-lg px-3 py-2 mb-4 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-green-50 file:text-brand-green file:text-xs file:font-medium">
+            <div class="flex gap-3">
+                <button type="button" data-modal-close
+                    class="flex-1 border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">Batal</button>
+                <button type="submit"
+                    class="flex-1 bg-brand-green hover:bg-green-900 text-white font-semibold py-2.5 rounded-lg transition">Upload &amp; Preview</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============ MODAL: Export Data ============ -->
+<div id="exportModal" class="js-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="absolute inset-0 bg-black/40" data-modal-close></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between mb-1">
+            <h4 id="exportModalTitle" class="font-display text-lg font-semibold text-gray-800 dark:text-gray-100">Export Data Penjualan</h4>
+            <button type="button" data-modal-close class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Tutup">✕</button>
+        </div>
+        <p class="text-sm text-gray-400 dark:text-gray-500 mb-4">Unduh transaksi sesuai periode yang dipilih.</p>
+
+        <form id="exportForm" onsubmit="return false;">
+            <p class="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Format file</p>
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                {% for val, ikon, nama in [('xlsx', '📗', 'Excel (.xlsx)'), ('csv', '📄', 'CSV (.csv)'), ('pdf', '📕', 'PDF (.pdf)')] %}
+                <label class="cursor-pointer">
+                    <input type="radio" name="format" value="{{ val }}" class="peer sr-only" {{ 'checked' if val == 'xlsx' }}>
+                    <div class="text-center border border-gray-200 dark:border-gray-600 rounded-xl py-2.5 text-xs text-gray-600 dark:text-gray-300 peer-checked:border-brand-green peer-checked:bg-brand-green/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-brand-greenlight transition">
+                        <div class="text-lg">{{ ikon }}</div>{{ nama }}
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+
+            <label for="expPeriode" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Periode</label>
+            <select id="expPeriode" name="periode"
+                class="w-full px-4 py-2.5 mb-3 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+                <option value="semua">Seluruh data</option>
+                <option value="tahun">Berdasarkan tahun</option>
+                <option value="bulan" selected>Berdasarkan bulan</option>
+                <option value="minggu">Berdasarkan minggu</option>
+                <option value="rentang">Rentang tanggal</option>
+            </select>
+
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div data-exp-field="tahun bulan minggu">
+                    <label for="expTahun" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tahun</label>
+                    <select id="expTahun" name="tahun"
+                        class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm">
+                        {% for t in daftar_tahun %}<option value="{{ t }}" {{ 'selected' if t == tahun }}>{{ t }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div data-exp-field="bulan minggu">
+                    <label for="expBulan" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Bulan</label>
+                    <select id="expBulan" name="bulan"
+                        class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm">
+                        {% for b in range(1, 13) %}<option value="{{ b }}" {{ 'selected' if b == bulan }}>{{ nama_bulan_list[b] }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div data-exp-field="minggu" class="col-span-2">
+                    <label for="expMinggu" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Minggu</label>
+                    <select id="expMinggu" name="minggu"
+                        class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm">
+                        <option value="1">Minggu 1 (tanggal 1–7)</option>
+                        <option value="2">Minggu 2 (tanggal 8–14)</option>
+                        <option value="3">Minggu 3 (tanggal 15–21)</option>
+                        <option value="4">Minggu 4 (tanggal 22–28)</option>
+                        <option value="5">Minggu 5 (tanggal 29–akhir bulan)</option>
+                    </select>
+                </div>
+                <div data-exp-field="rentang">
+                    <label for="expDari" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Dari tanggal</label>
+                    <input type="date" id="expDari" name="dari"
+                        class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm">
+                </div>
+                <div data-exp-field="rentang">
+                    <label for="expSampai" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Sampai tanggal</label>
+                    <input type="date" id="expSampai" name="sampai"
+                        class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm">
+                </div>
+            </div>
+
+            <p id="expRingkas" class="text-xs text-gray-400 dark:text-gray-500 mb-5"></p>
+
+            <div class="flex gap-3">
+                <button type="button" data-modal-close
+                    class="flex-1 border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">Batal</button>
+                <button type="button" id="btnDoExport"
+                    class="flex-1 bg-brand-green hover:bg-green-900 text-white font-semibold py-2.5 rounded-lg transition">Unduh File</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============ Loading overlay (import / export) ============ -->
+<div id="loadingOverlay" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" role="status" aria-live="polite">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl px-8 py-6 flex items-center gap-4">
+        <svg class="animate-spin w-6 h-6 text-brand-green" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/>
+            <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <p id="loadingText" class="text-sm font-medium text-gray-700 dark:text-gray-200">Memproses...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const el = document.getElementById('chartBulanan');
+        if (!el || typeof Chart === 'undefined') return;
+        const dark = document.documentElement.classList.contains('dark');
+        const tick = dark ? '#a8a29e' : '#78716c';
+        const grid = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+        const bulanTerpilih = {{ bulan }} - 1;
+        const transaksi = {{ chart.transaksi | tojson }};
+        new Chart(el, {
+            type: 'bar',
+            data: {
+                labels: {{ chart.labels | tojson }},
+                datasets: [{
+                    label: 'Produk Terjual',
+                    data: {{ chart.terjual | tojson }},
+                    backgroundColor: {{ chart.terjual | tojson }}.map((_, i) => i === bulanTerpilih ? '#E8720C' : '#4C9A6A'),
+                    borderRadius: 6,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { afterLabel: (c) => transaksi[c.dataIndex] + ' transaksi' } }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: tick }, grid: { color: grid } },
+                    x: { ticks: { color: tick }, grid: { display: false } }
+                }
+            }
+        });
+    })();
+</script>
+<script src="{{ url_for('static', filename='js/sales.js') }}"></script>
+{% endblock %}

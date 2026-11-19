@@ -1,0 +1,115 @@
+{% extends "layout_app.html" %}
+{% block title %}Dashboard - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block page_content %}
+
+<!-- Kartu Statistik -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <div class="w-10 h-10 rounded-xl bg-brand-green/10 flex items-center justify-center text-lg mb-3">🧃</div>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Total Produk Jus</p>
+        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_produk }}</p>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-green"></div>
+    </div>
+    <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <div class="w-10 h-10 rounded-xl bg-brand-greenlight/15 flex items-center justify-center text-lg mb-3">🍓</div>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Total Bahan Baku</p>
+        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_bahan_baku }}</p>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-greenlight"></div>
+    </div>
+    <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">💰</div>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Total Data Penjualan</p>
+        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_penjualan }}</p>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
+    </div>
+    <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">🔮</div>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Total Prediksi</p>
+        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_prediksi }}</p>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
+    </div>
+</div>
+
+<!-- Grafik Penjualan & Prediksi -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Penjualan (per bulan)</p>
+        <canvas id="chartPenjualan" height="220"></canvas>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Prediksi (per bulan)</p>
+        <canvas id="chartPrediksi" height="220"></canvas>
+    </div>
+</div>
+
+<!-- Grafik Waste -->
+<div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Waste (%) per bulan</p>
+    <canvas id="chartWaste" height="200"></canvas>
+</div>
+
+{% if stats.total_penjualan == 0 %}
+<p class="text-xs text-gray-400 dark:text-gray-500 mt-4">
+    * Grafik masih kosong karena belum ada data penjualan/prediksi/waste.
+    Akan otomatis terisi setelah Tahap 7 (CRUD Master Data) dan Tahap 8 (Import Dataset).
+</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const commonOptions = {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+    };
+
+    new Chart(document.getElementById('chartPenjualan'), {
+        type: 'line',
+        data: {
+            labels: {{ sales_chart.labels | tojson }},
+            datasets: [{
+                label: 'Jumlah Terjual',
+                data: {{ sales_chart.data | tojson }},
+                borderColor: '#15803d',
+                backgroundColor: 'rgba(21,128,61,0.1)',
+                tension: 0.3,
+                fill: true,
+            }]
+        },
+        options: commonOptions
+    });
+
+    new Chart(document.getElementById('chartPrediksi'), {
+        type: 'bar',
+        data: {
+            labels: {{ prediction_chart.labels | tojson }},
+            datasets: [{
+                label: 'Hasil Prediksi',
+                data: {{ prediction_chart.data | tojson }},
+                backgroundColor: '#f97316',
+            }]
+        },
+        options: commonOptions
+    });
+
+    new Chart(document.getElementById('chartWaste'), {
+        type: 'line',
+        data: {
+            labels: {{ waste_chart.labels | tojson }},
+            datasets: [{
+                label: 'Waste (%)',
+                data: {{ waste_chart.data | tojson }},
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239,68,68,0.1)',
+                tension: 0.3,
+                fill: true,
+            }]
+        },
+        options: commonOptions
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Login - Prediksi Bahan Baku Jus{% endblock %}
+
+{% block content %}
+<div class="min-h-screen relative flex items-center justify-center lg:justify-end p-6 lg:pr-24 bg-cover bg-no-repeat bg-brand-green"
+     style="background-image: url('{{ url_for('static', filename='img/login-bg.jpg') }}'); background-position: center 60%;">
+
+    <!-- Lapisan gelap-hijau di atas foto supaya kartu login tetap jelas terbaca -->
+    <div class="absolute inset-0 bg-gradient-to-r from-black/35 via-brand-green/20 to-brand-green/60"></div>
+
+    <!-- Tagline di kiri atas (di atas dinding abu-abu, hanya di layar lebar) -->
+    <div class="hidden lg:block absolute top-10 left-12 max-w-sm text-white">
+        <p class="font-display text-3xl font-semibold leading-tight drop-shadow-lg">Prediksi kebutuhan bahan baku, kurangi waste.</p>
+        <p class="text-sm text-white/80 mt-2 drop-shadow">Sistem prediksi berbasis Random Forest untuk UMKM Local Juice.</p>
+    </div>
+
+    <div class="relative z-10 max-w-md w-full bg-white/95 dark:bg-gray-800/95 backdrop-blur rounded-2xl shadow-2xl overflow-hidden">
+
+        <div class="px-8 pt-8 pb-2 text-center">
+            <img src="{{ url_for('static', filename='img/logo-local-juice.png') }}"
+                 alt="Logo Local Juice"
+                 class="w-44 h-auto mx-auto dark:invert">
+            <h1 class="font-display text-xl font-semibold text-gray-800 dark:text-white mt-3">Prediksi Bahan Baku Jus</h1>
+            <p class="text-sm text-gray-400 mt-1">Silakan login untuk melanjutkan</p>
+        </div>
+
+        <div class="px-8 pb-8 pt-4">
+            <form method="POST" class="js-loading-form">
+                {{ form.hidden_tag() }}
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Username</label>
+                    {{ form.username(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-greenlight transition", placeholder="Masukkan username", autofocus=true) }}
+                    {% for error in form.username.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Password</label>
+                    {{ form.password(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-greenlight transition", placeholder="Masukkan password") }}
+                    {% for error in form.password.errors %}
+                        <p class="text-xs text-red-500 mt-1">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                {{ form.submit(class_="w-full bg-brand-green hover:bg-brand-green/90 text-white font-semibold py-3 rounded-xl transition cursor-pointer shadow-lg shadow-brand-green/20") }}
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-gray-100 dark:border-gray-700 text-xs text-gray-400 dark:text-gray-500 text-center">
+                Akun demo: <code class="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">admin</code> / <code class="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">admin123</code>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

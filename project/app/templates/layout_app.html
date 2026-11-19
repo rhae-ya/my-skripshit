@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex min-h-screen">
+
+    <!-- Backdrop (mobile only, saat sidebar dibuka) -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar()"
+         class="hidden fixed inset-0 bg-black/40 z-30 md:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+           class="w-64 bg-brand-green dark:bg-gray-900 shrink-0
+           flex flex-col fixed md:static inset-y-0 left-0 z-40
+           -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
+        <div class="px-6 py-5 border-b border-white/10 dark:border-gray-700 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <svg viewBox="0 0 40 40" class="w-8 h-8 text-brand-orange shrink-0">
+                    <circle cx="20" cy="20" r="18" fill="currentColor" opacity="0.18"/>
+                    <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                        <line x1="20" y1="4" x2="20" y2="36"/>
+                        <line x1="20" y1="4" x2="20" y2="36" transform="rotate(60 20 20)"/>
+                        <line x1="20" y1="4" x2="20" y2="36" transform="rotate(120 20 20)"/>
+                    </g>
+                    <circle cx="20" cy="20" r="3" fill="currentColor"/>
+                </svg>
+                <div>
+                    <h1 class="font-display font-semibold text-white text-lg leading-tight">Local Juice</h1>
+                    <p class="text-[11px] text-white/60">Prediksi Bahan Baku</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden text-white/60 hover:text-white" aria-label="Tutup menu">✕</button>
+        </div>
+
+        <nav class="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
+            <a href="{{ url_for('dashboard.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint == 'dashboard.index' else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>📊</span> Dashboard
+            </a>
+
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Master Data</p>
+
+            <a href="{{ url_for('master.produk_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.produk') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🧃</span> Produk Jus
+            </a>
+
+            <a href="{{ url_for('master.bahan_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.bahan') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🍓</span> Bahan Baku
+            </a>
+
+            <a href="{{ url_for('master.resep_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.resep') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>📋</span> Resep Produk
+            </a>
+
+            <a href="{{ url_for('master.penjualan_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.penjualan') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>💰</span> Data Penjualan
+            </a>
+
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('master.user_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.user') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>👤</span> User
+            </a>
+            {% endif %}
+
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Machine Learning</p>
+
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('training.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('training.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🧠</span> Training Model
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('prediction.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('prediction.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🔮</span> Prediksi
+            </a>
+
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('training.evaluasi') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint == 'training.evaluasi' else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>📈</span> Evaluasi Model
+            </a>
+            {% endif %}
+
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Lainnya</p>
+            <a href="{{ url_for('waste.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('waste.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🗑️</span> Waste
+            </a>
+
+            <a href="{{ url_for('reports.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('reports.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>📄</span> Laporan PDF
+            </a>
+
+            <a href="{{ url_for('main.progress') }}"
+               class="flex items-center gap-2 px-3 py-2 mt-4 rounded-lg text-xs
+               {{ 'bg-white/15 text-white' if request.endpoint == 'main.progress' else 'text-white/40 hover:bg-white/10 hover:text-white/80' }}">
+                <span>✅</span> Progres Pengerjaan
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Navbar -->
+        <header class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 px-4 md:px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-500 dark:text-gray-300" aria-label="Buka menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <h2 class="font-display font-semibold text-gray-800 dark:text-gray-100 text-lg truncate">{% block page_title %}Dashboard{% endblock %}</h2>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <button onclick="toggleDarkMode()" id="darkModeToggle" class="text-gray-400 dark:text-gray-300 hover:text-gray-600 dark:hover:text-white text-lg" aria-label="Ganti tema">
+                    <span id="darkModeIconLight">🌙</span>
+                    <span id="darkModeIconDark" class="hidden">☀️</span>
+                </button>
+                <div class="text-right hidden sm:block">
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ current_user.nama }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500 capitalize">{{ current_user.role }}</p>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="text-xs text-red-500 hover:underline">Logout</a>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 md:p-6 bg-gray-50 dark:bg-gray-900 overflow-y-auto">
+            {% block page_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi (dipakai bersama semua halaman untuk konfirmasi hapus data) -->
+<div id="confirmModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-sm w-full p-6">
+        <p class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Konfirmasi</p>
+        <p id="confirmModalMessage" class="text-sm text-gray-500 dark:text-gray-400 mb-6">Apakah kamu yakin?</p>
+        <div class="flex gap-3">
+            <button type="button" onclick="closeConfirmModal()"
+                class="flex-1 border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                Batal
+            </button>
+            <button type="button" id="confirmModalYes"
+                class="flex-1 bg-red-500 hover:bg-red-600 text-white font-medium py-2 rounded-lg transition">
+                Ya, Hapus
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

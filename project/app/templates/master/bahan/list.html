@@ -1,0 +1,69 @@
+{% extends "layout_app.html" %}
+{% block title %}Bahan Baku - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Bahan Baku{% endblock %}
+
+{% block page_content %}
+<div class="flex items-center justify-between mb-4">
+    <p class="text-sm text-gray-400 dark:text-gray-500">Kelola daftar bahan baku buah.</p>
+    <a href="{{ url_for('master.bahan_tambah') }}"
+       class="bg-brand-green hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+        + Tambah Bahan Baku
+    </a>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+            <tr>
+                <th class="px-5 py-3 font-medium">Nama Buah</th>
+                <th class="px-5 py-3 font-medium">Satuan</th>
+                <th class="px-5 py-3 font-medium">Harga</th>
+                <th class="px-5 py-3 font-medium">Stok Saat Ini</th>
+                <th class="px-5 py-3 font-medium">Minimal Stok</th>
+                <th class="px-5 py-3 font-medium">Masa Simpan</th>
+                <th class="px-5 py-3 font-medium text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+            {% for item in bahan %}
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ item.nama_buah }}</td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">
+                    {{ item.satuan|label_satuan }}
+                    {% if item|satuan_resep_label != item.satuan|label_satuan %}
+                        <div class="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                            Resep: {{ item|satuan_resep_label }}
+                            {% if item|ket_konversi %}· {{ item|ket_konversi }}
+                            {% else %}<span class="text-amber-600 dark:text-amber-300">· ⚠ konversi belum diatur</span>{% endif %}
+                        </div>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">Rp {{ "{:,.0f}".format(item.harga) }}</td>
+                <td class="px-5 py-3 whitespace-nowrap">
+                    <span class="{{ 'text-red-500 dark:text-red-400 font-semibold' if item.stok_saat_ini < item.minimal_stok else 'text-gray-600 dark:text-gray-300' }}">
+                        {{ item.stok_saat_ini|angka(2) }} {{ item.satuan|label_satuan }}
+                    </span>
+                    {% if item.stok_saat_ini < item.minimal_stok %}
+                        <span class="text-[10px] bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 px-1.5 py-0.5 rounded ml-1">Menipis</span>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.minimal_stok|angka(2) }} {{ item.satuan|label_satuan }}</td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ item.masa_simpan_hari if item.masa_simpan_hari is not none else "-" }} hari</td>
+                <td class="px-5 py-3 text-right space-x-2 whitespace-nowrap">
+                    <a href="{{ url_for('master.bahan_edit', id=item.id) }}" class="text-blue-500 hover:underline text-xs">Edit</a>
+                    <form method="POST" action="{{ url_for('master.bahan_hapus', id=item.id) }}" class="inline"
+                          onsubmit="return confirmDelete(this, 'Yakin hapus {{ item.nama_buah }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="text-red-500 dark:text-red-400 hover:underline text-xs">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada data bahan baku.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

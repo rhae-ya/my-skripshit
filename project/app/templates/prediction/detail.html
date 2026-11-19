@@ -1,0 +1,93 @@
+{% extends "layout_app.html" %}
+{% block title %}Detail Prediksi - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Detail Prediksi{% endblock %}
+
+{% block page_content %}
+<a href="{{ url_for('prediction.index') }}" class="text-xs text-gray-400 dark:text-gray-500 hover:underline">&larr; Kembali ke Prediksi</a>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-1">Hasil Prediksi</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{{ prediksi.product.nama_jus }} &mdash; {{ nama_bulan[prediksi.bulan] }} {{ prediksi.tahun }}</p>
+
+        <div class="flex items-end gap-2">
+            <p class="text-4xl font-bold text-brand-green dark:text-green-300">{{ "%.0f"|format(prediksi.hasil_prediksi) }}</p>
+            <p class="text-sm text-gray-400 dark:text-gray-500 mb-1">cup</p>
+        </div>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mt-3">Dibuat: {{ prediksi.created_at.strftime("%d-%m-%Y %H:%M") }}</p>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 lg:col-span-2 flex items-center">
+        {% if kebutuhan_bahan %}
+            {% if jumlah_perlu_beli > 0 %}
+            <div>
+                <p class="text-sm font-semibold text-red-500 dark:text-red-400">⚠ {{ jumlah_perlu_beli }} bahan baku perlu dibeli</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Stok saat ini tidak cukup untuk memenuhi kebutuhan prediksi bulan ini. Lihat rincian di bawah.</p>
+            </div>
+            {% else %}
+            <div>
+                <p class="text-sm font-semibold text-brand-green dark:text-green-300">✓ Semua stok bahan baku cukup</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Tidak perlu pembelian tambahan untuk memenuhi prediksi bulan ini.</p>
+            </div>
+            {% endif %}
+        {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-500">
+            Produk ini belum punya resep. Tambahkan komposisi bahan baku di menu
+            <a href="{{ url_for('master.resep_list') }}" class="text-blue-500 hover:underline">Resep Produk</a>
+            supaya kebutuhan bahan bakunya bisa dihitung otomatis.
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+{% if kebutuhan_bahan %}
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 p-5 pb-3">Kebutuhan Bahan Baku &amp; Rekomendasi Pembelian</p>
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+            <tr>
+                <th class="px-5 py-2.5 font-medium">Bahan Baku</th>
+                <th class="px-5 py-2.5 font-medium">Per 1 Produk</th>
+                <th class="px-5 py-2.5 font-medium">Total Kebutuhan</th>
+                <th class="px-5 py-2.5 font-medium">Stok Saat Ini</th>
+                <th class="px-5 py-2.5 font-medium">Rekomendasi Beli</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+            {% for b in kebutuhan_bahan %}
+            <tr class="{{ 'bg-red-50/40' if b.stok_cukup is false else '' }}">
+                <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ b.nama_buah }}</td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ b.jumlah_per_produk|angka }} {{ b.satuan|label_satuan }}</td>
+                <td class="px-5 py-3 text-gray-700 dark:text-gray-100">
+                    {% if b.satuan == "gram" and b.total_kebutuhan >= 1000 %}
+                        {{ "%.2f"|format(b.total_kebutuhan / 1000) }} kg
+                    {% elif b.satuan == "ml" and b.total_kebutuhan >= 1000 %}
+                        {{ "%.2f"|format(b.total_kebutuhan / 1000) }} liter
+                    {% else %}
+                        {{ b.total_kebutuhan|angka(2) }} {{ b.satuan|label_satuan }}
+                    {% endif %}
+                    {% if b.total_kebutuhan_stok is not none and b.satuan_stok != b.satuan %}
+                        <div class="text-[11px] text-gray-400 dark:text-gray-500">≈ {{ b.total_kebutuhan_stok|angka(2) }} {{ b.satuan_stok|label_satuan }}</div>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ b.stok_saat_ini|angka(2) }} {{ b.satuan_stok|label_satuan }}</td>
+                <td class="px-5 py-3">
+                    {% if b.stok_cukup is none %}
+                        <span class="text-xs text-amber-600 dark:text-amber-300" title="{{ b.peringatan }}">⚠ Konversi belum diatur</span>
+                    {% elif b.stok_cukup %}
+                        <span class="text-xs text-brand-green dark:text-green-300">✓ Stok cukup</span>
+                    {% else %}
+                        <span class="text-xs font-semibold text-red-500 dark:text-red-400">
+                            Beli {{ "%.2f"|format(b.rekomendasi_beli / 1000) if b.satuan_stok in ("gram","ml") and b.rekomendasi_beli >= 1000 else (b.rekomendasi_beli|angka(2)) }}
+                            {{ "kg" if b.satuan_stok == "gram" and b.rekomendasi_beli >= 1000 else ("liter" if b.satuan_stok == "ml" and b.rekomendasi_beli >= 1000 else (b.satuan_stok|label_satuan)) }}
+                        </span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "layout_app.html" %}
+{% block title %}Evaluasi Model - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Evaluasi Model{% endblock %}
+
+{% block page_content %}
+<a href="{{ url_for('training.index') }}" class="text-xs text-gray-400 dark:text-gray-500 hover:underline">&larr; Kembali ke Latih Model</a>
+
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mt-3 mb-4">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Seberapa Bagus Model Ini?</p>
+    <div class="flex items-center gap-3 flex-wrap">
+        <span class="font-display text-2xl font-semibold px-4 py-2 rounded-xl
+            {{ 'bg-green-50 text-brand-green' if interpretasi.tingkat == 'baik'
+               else 'bg-orange-50 text-brand-orange' if interpretasi.tingkat == 'cukup'
+               else 'bg-red-50 text-red-600' }}">
+            {{ interpretasi.label }}
+        </span>
+        <span class="text-sm text-gray-500 dark:text-gray-400">({{ interpretasi.persen }}% akurat)</span>
+    </div>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">{{ interpretasi.deskripsi }}</p>
+    {% if deskripsi_mae %}<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ deskripsi_mae }}</p>{% endif %}
+
+    <details class="mt-4">
+        <summary class="text-xs text-gray-400 dark:text-gray-500 cursor-pointer select-none hover:text-gray-600 dark:hover:text-gray-300">
+            Lihat angka statistik mentah (MAE, RMSE, R²)
+        </summary>
+        <div class="grid grid-cols-3 gap-3 mt-3">
+            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
+                <p class="text-[11px] text-gray-500 dark:text-gray-400">MAE</p>
+                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.2f"|format(model_training.mae) if model_training.mae is not none else "-" }}</p>
+            </div>
+            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
+                <p class="text-[11px] text-gray-500 dark:text-gray-400">RMSE</p>
+                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.2f"|format(model_training.rmse) if model_training.rmse is not none else "-" }}</p>
+            </div>
+            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
+                <p class="text-[11px] text-gray-500 dark:text-gray-400">R² Score</p>
+                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.3f"|format(model_training.r2_score) if model_training.r2_score is not none else "-" }}</p>
+            </div>
+        </div>
+    </details>
+</div>
+
+{% if actual_vs_pred.actual %}
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-4">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Tebakan Model vs Kenyataan</p>
+    <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">
+        Garis <span class="text-brand-green font-medium">hijau</span> = penjualan yang sebenarnya terjadi.
+        Garis <span class="text-brand-orange font-medium">oranye putus-putus</span> = tebakan model.
+        Semakin dekat kedua garis, semakin akurat modelnya.
+    </p>
+    <canvas id="chartActualPred" height="90"></canvas>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Sebaran Akurasi</p>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">Tiap titik = 1 tebakan. Makin dekat ke garis putus-putus, makin akurat tebakan model di titik itu.</p>
+        <canvas id="chartScatter" height="220"></canvas>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Faktor Paling Berpengaruh</p>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">Hal-hal ini yang paling dipertimbangkan model saat menebak penjualan — makin panjang batangnya, makin berpengaruh.</p>
+        <canvas id="chartFeatureImportance" height="220"></canvas>
+    </div>
+</div>
+{% else %}
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 text-sm text-gray-400 dark:text-gray-500">
+    Model ini belum punya data grafik evaluasi tersimpan (kemungkinan dilatih sebelum fitur ini ditambahkan).
+    Latih ulang model di menu Latih Model untuk melihat grafiknya.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if actual_vs_pred.actual %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const actualData = {{ actual_vs_pred.actual | tojson }};
+    const predictedData = {{ actual_vs_pred.predicted | tojson }};
+    const labels = actualData.map((_, i) => i + 1);
+
+    // 1. Grafik Actual vs Prediction (line)
+    new Chart(document.getElementById('chartActualPred'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Kenyataan', data: actualData, borderColor: '#1E4B33', backgroundColor: 'transparent', tension: 0.2, pointRadius: 2 },
+                { label: 'Tebakan Model', data: predictedData, borderColor: '#E8720C', backgroundColor: 'transparent', tension: 0.2, pointRadius: 2, borderDash: [4, 3] },
+            ]
+        },
+        options: { responsive: true, plugins: { legend: { display: true, position: 'top' } } }
+    });
+
+    // 2. Scatter Plot Actual vs Predicted + garis diagonal referensi
+    const scatterPoints = actualData.map((a, i) => ({ x: a, y: predictedData[i] }));
+    const maxVal = Math.max(...actualData, ...predictedData);
+    const minVal = Math.min(...actualData, ...predictedData);
+
+    new Chart(document.getElementById('chartScatter'), {
+        type: 'scatter',
+        data: {
+            datasets: [
+                { label: 'Tebakan vs Kenyataan', data: scatterPoints, backgroundColor: '#1E4B33', pointRadius: 3 },
+                { label: 'Tebakan Sempurna', data: [{x: minVal, y: minVal}, {x: maxVal, y: maxVal}], type: 'line', borderColor: '#E8720C', borderDash: [5,5], pointRadius: 0, fill: false },
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: true, position: 'top' } },
+            scales: { x: { title: { display: true, text: 'Penjualan Sebenarnya' } }, y: { title: { display: true, text: 'Tebakan Model' } } }
+        }
+    });
+
+    // 3. Feature Importance (horizontal bar)
+    const fi = {{ feature_importance | tojson }};
+    new Chart(document.getElementById('chartFeatureImportance'), {
+        type: 'bar',
+        data: {
+            labels: fi.map(f => f.fitur),
+            datasets: [{ label: 'Tingkat Pengaruh', data: fi.map(f => f.importance), backgroundColor: '#4C9A6A' }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

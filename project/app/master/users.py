@@ -1,0 +1,88 @@
+"""
+CRUD: User
+============
+Khusus bisa diakses oleh role Admin (lihat @role_required("admin")).
+Owner tidak bisa mengelola akun user lain.
+"""
+
+from flask import render_template, redirect, url_for, flash
+from flask_login import login_required, current_user
+
+from app.master import master_bp
+from app.extensions import db
+from app.models import User
+from app.master.forms import UserForm
+from app.auth.decorators import role_required
+
+
+@master_bp.route("/user")
+@login_required
+@role_required("admin")
+def user_list():
+    users = User.query.order_by(User.nama).all()
+    return render_template("master/user/list.html", users=users)
+
+
+@master_bp.route("/user/tambah", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def user_tambah():
+    form = UserForm()
+
+    if form.validate_on_submit():
+        if not form.password.data:
+            form.password.errors.append("Password wajib diisi untuk user baru.")
+        elif User.query.filter_by(username=form.username.data).first():
+            form.username.errors.append("Username sudah dipakai, pilih yang lain.")
+        else:
+            user = User(nama=form.nama.data, username=form.username.data, role=form.role.data)
+            user.set_password(form.password.data)
+            db.session.add(user)
+            db.session.commit()
+            flash(f"User '{user.nama}' berhasil ditambahkan.", "success")
+            return redirect(url_for("master.user_list"))
+
+    return render_template("master/user/form.html", form=form, judul="Tambah User", mode="tambah")
+
+
+@master_bp.route("/user/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def user_edit(id):
+    user = User.query.get_or_404(id)
+    form = UserForm(obj=user)
+    form.password.data = ""  # jangan tampilkan hash lama di form
+
+    if form.validate_on_submit():
+        username_dipakai = User.query.filter(User.username == form.username.data, User.id != user.id).first()
+
+        if username_dipakai:
+            form.username.errors.append("Username sudah dipakai, pilih yang lain.")
+        else:
+            user.nama = form.nama.data
+            user.username = form.username.data
+            user.role = form.role.data
+            if form.password.data:  # hanya update password kalau diisi
+                user.set_password(form.password.data)
+            db.session.commit()
+            flash(f"User '{user.nama}' berhasil diperbarui.", "success")
+            return redirect(url_for("master.user_list"))
+
+    return render_template("master/user/form.html", form=form, judul="Edit User", mode="edit")
+
+
+@master_bp.route("/user/<int:id>/hapus", methods=["POST"])
+@login_required
+@role_required("admin")
+def user_hapus(id):
+    user = User.query.get_or_404(id)
+
+    if user.id == current_user.id:
+        flash("Kamu tidak bisa menghapus akun sendiri.", "error")
+        return redirect(url_for("master.user_list"))
+
+    nama = user.nama
+    db.session.delete(user)
+    db.session.commit()
+    flash(f"User '{nama}' berhasil dihapus.", "success")
+    return redirect(url_for("master.user_list"))

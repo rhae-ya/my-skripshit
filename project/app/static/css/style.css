@@ -1,0 +1,6 @@
+/* Custom style tambahan di luar Tailwind.
+   Akan diisi lebih lanjut pada Tahap 15 (Finishing UI). */
+
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}

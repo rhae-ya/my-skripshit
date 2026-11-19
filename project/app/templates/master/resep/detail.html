@@ -1,0 +1,83 @@
+{% extends "layout_app.html" %}
+{% block title %}Resep {{ product.nama_jus }} - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Resep: {{ product.nama_jus }}{% endblock %}
+
+{% block page_content %}
+<a href="{{ url_for('master.resep_list') }}" class="text-xs text-gray-400 dark:text-gray-500 hover:underline">&larr; Kembali ke daftar produk</a>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
+
+    <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden h-fit">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+                <tr>
+                    <th class="px-5 py-3 font-medium">Bahan Baku</th>
+                    <th class="px-5 py-3 font-medium">Jumlah per 1 Produk</th>
+                    <th class="px-5 py-3 font-medium text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                {% for detail in recipe.details %}
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                    <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ detail.raw_material.nama_buah }}</td>
+                    <td class="px-5 py-3 text-gray-500 dark:text-gray-400">
+                        <form method="POST" action="{{ url_for('master.resep_detail_ubah', product_id=product.id, detail_id=detail.id) }}" class="flex items-center gap-2">
+                            {{ edit_form.hidden_tag() }}
+                            <input type="number" name="jumlah_dibutuhkan" step="any" min="0.001" required
+                                   value="{{ '{:f}'.format(detail.jumlah_dibutuhkan.normalize()) }}"
+                                   aria-label="Jumlah {{ detail.raw_material.nama_buah }}"
+                                   class="w-24 px-2 py-1 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
+                            <span class="text-gray-700 dark:text-gray-200 font-medium">{{ detail.raw_material|satuan_resep_label }}</span>
+                            {% if detail.raw_material|ket_konversi %}<span class="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">({{ detail.raw_material|ket_konversi }})</span>{% endif %}
+                            {% if peringatan_konversi.get(detail.raw_material_id) %}<span class="text-[11px] text-amber-600 dark:text-amber-300 whitespace-nowrap" title="{{ peringatan_konversi[detail.raw_material_id] }}">⚠ konversi belum diatur</span>{% endif %}
+                            <button type="submit" class="text-brand-green dark:text-green-300 hover:underline text-xs">Simpan</button>
+                        </form>
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                        <form method="POST" action="{{ url_for('master.resep_detail_hapus', product_id=product.id, detail_id=detail.id) }}"
+                              onsubmit="return confirmDelete(this, 'Hapus {{ detail.raw_material.nama_buah }} dari resep ini?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="text-red-500 dark:text-red-400 hover:underline text-xs">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Resep masih kosong. Tambahkan bahan baku di samping.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 h-fit">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Tambah Bahan ke Resep</p>
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.raw_material_id.label.text }}</label>
+                {{ form.raw_material_id(class_="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+            </div>
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.jumlah_dibutuhkan.label.text }}</label>
+                <div class="flex items-center gap-2">
+                    {{ form.jumlah_dibutuhkan(class_="flex-1 min-w-0 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="Contoh: 5 atau 0,5", step="any", min="0.001") }}
+                    <span id="satuanResep" class="text-sm font-semibold text-gray-700 dark:text-gray-200 min-w-[3rem]"></span>
+                </div>
+                {% for error in form.jumlah_dibutuhkan.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+            {{ form.submit(class_="w-full bg-brand-green hover:bg-green-700 text-white text-sm font-semibold py-2 rounded-lg transition cursor-pointer") }}
+        </form>
+    </div>
+</div>
+
+<script>
+    // Satuan kebutuhan otomatis mengikuti satuan bahan baku yang dipilih
+    (function () {
+        var satuan = {{ satuan_bahan|tojson }};
+        var pilih = document.getElementById('{{ form.raw_material_id.id }}');
+        var label = document.getElementById('satuanResep');
+        function perbarui() { label.textContent = satuan[pilih.value] || ''; }
+        pilih.addEventListener('change', perbarui);
+        perbarui();
+    })();
+</script>
+{% endblock %}

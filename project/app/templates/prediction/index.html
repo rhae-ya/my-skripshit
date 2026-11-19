@@ -1,0 +1,74 @@
+{% extends "layout_app.html" %}
+{% block title %}Prediksi - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Prediksi Penjualan{% endblock %}
+
+{% block page_content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+    <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 text-sm text-gray-400 dark:text-gray-500">
+            Pilih produk, bulan, dan tahun di samping, lalu klik "Prediksi Sekarang". Kamu akan diarahkan
+            ke halaman hasil yang juga langsung menghitung kebutuhan bahan bakunya.
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 p-5 pb-3">Riwayat Prediksi</p>
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+                    <tr>
+                        <th class="px-5 py-2.5 font-medium">Waktu</th>
+                        <th class="px-5 py-2.5 font-medium">Produk</th>
+                        <th class="px-5 py-2.5 font-medium">Periode</th>
+                        <th class="px-5 py-2.5 font-medium">Hasil</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    {% for r in riwayat %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">{{ r.created_at.strftime("%d-%m-%Y %H:%M") }}</td>
+                        <td class="px-5 py-2.5 text-gray-700 dark:text-gray-100 font-medium">{{ r.product.nama_jus }}</td>
+                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">{{ nama_bulan[r.bulan] }} {{ r.tahun }}</td>
+                        <td class="px-5 py-2.5 text-gray-700 dark:text-gray-100">{{ "%.0f"|format(r.hasil_prediksi) }} cup</td>
+                        <td class="px-5 py-2.5 text-right">
+                            <a href="{{ url_for('prediction.detail', prediction_id=r.id) }}" class="text-blue-500 hover:underline text-xs">Lihat Detail</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada riwayat prediksi.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 h-fit">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-4">Buat Prediksi</p>
+        <form method="POST" class="js-loading-form">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.product_id.label.text }}</label>
+                {{ form.product_id(class_="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.bulan.label.text }}</label>
+                {{ form.bulan(class_="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.tahun.label.text }}</label>
+                {{ form.tahun(class_="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+                {% for error in form.tahun.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+
+            {{ form.submit(class_="w-full bg-brand-green hover:bg-green-700 text-white text-sm font-semibold py-2.5 rounded-lg transition cursor-pointer") }}
+        </form>
+
+        <p class="text-xs text-gray-400 dark:text-gray-500 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+            Prediksi paling akurat untuk periode yang dekat dengan rentang data historis penjualan yang ada.
+        </p>
+    </div>
+</div>
+{% endblock %}

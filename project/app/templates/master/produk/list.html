@@ -1,0 +1,133 @@
+{% extends "layout_app.html" %}
+{% block title %}Produk Jus - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Produk Jus{% endblock %}
+
+{% macro rupiah(n) -%}Rp {{ "{:,.0f}".format(n).replace(",", ".") }}{%- endmacro %}
+
+{% block page_content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+    <div>
+        <h3 class="font-display text-xl font-semibold text-gray-800 dark:text-gray-100">Daftar Menu Jus</h3>
+        <p class="text-sm text-gray-400 dark:text-gray-500">
+            {{ total }} produk ({{ total_aktif }} aktif) dalam {{ kelompok|length }} kategori, diurutkan dari harga termurah.
+        </p>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2">
+        <input type="search" id="cariProduk" placeholder="Cari nama produk..." aria-label="Cari produk"
+            class="w-full sm:w-56 px-3.5 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+        <a href="{{ url_for('master.produk_tambah') }}"
+           class="text-center bg-brand-green hover:bg-green-900 text-white text-sm font-medium px-4 py-2 rounded-lg transition whitespace-nowrap">
+            + Tambah Produk
+        </a>
+    </div>
+</div>
+
+{% if kelompok %}
+<!-- Navigasi cepat antar kategori -->
+<div class="flex flex-wrap gap-2 mb-6">
+    {% for k in kelompok %}
+    <a href="#{{ k.slug }}"
+       class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:border-brand-greenlight hover:text-brand-green dark:hover:text-green-300 transition">
+        <span>{{ k.ikon }}</span>{{ k.nama }}
+        <span class="px-1.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300">{{ k.jumlah }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+<div class="space-y-6" id="daftarKategori">
+    {% for k in kelompok %}
+    <section id="{{ k.slug }}" class="js-kategori scroll-mt-4 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <header class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-gray-100 dark:border-gray-700 bg-brand-cream/60 dark:bg-gray-800">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-brand-green/10 dark:bg-white/10 flex items-center justify-center text-xl">{{ k.ikon }}</span>
+                <div>
+                    <h4 class="font-display text-lg font-semibold tracking-wide text-gray-800 dark:text-gray-100 uppercase">{{ k.nama }}</h4>
+                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ k.keterangan }}</p>
+                </div>
+            </div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 text-right">
+                <p><b class="text-gray-700 dark:text-gray-200">{{ k.jumlah }}</b> produk</p>
+                <p>
+                    {% if k.harga_min == k.harga_max %}{{ rupiah(k.harga_min) }}
+                    {% else %}{{ rupiah(k.harga_min) }} &ndash; {{ rupiah(k.harga_max) }}{% endif %}
+                </p>
+            </div>
+        </header>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-left text-xs">
+                    <tr>
+                        <th class="px-5 py-2.5 font-medium w-12">No.</th>
+                        <th class="px-5 py-2.5 font-medium">Nama Produk</th>
+                        <th class="px-5 py-2.5 font-medium text-right whitespace-nowrap">Harga</th>
+                        <th class="px-5 py-2.5 font-medium">Status</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    {% for item in k.produk %}
+                    <tr class="js-baris-produk hover:bg-gray-50 dark:hover:bg-gray-700/40" data-nama="{{ item.nama_jus|lower }}">
+                        <td class="px-5 py-2.5 text-gray-400 dark:text-gray-500">{{ loop.index }}</td>
+                        <td class="px-5 py-2.5 font-medium text-gray-700 dark:text-gray-100">{{ item.nama_jus }}</td>
+                        <td class="px-5 py-2.5 text-right text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ rupiah(item.harga) }}</td>
+                        <td class="px-5 py-2.5">
+                            {% if item.status %}
+                                <span class="text-xs bg-green-50 text-brand-green dark:bg-green-900/30 dark:text-green-300 px-2 py-1 rounded-full">Aktif</span>
+                            {% else %}
+                                <span class="text-xs bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-400 px-2 py-1 rounded-full">Nonaktif</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <a href="{{ url_for('master.produk_edit', id=item.id) }}" class="text-blue-500 hover:underline text-xs">Edit</a>
+                            <form method="POST" action="{{ url_for('master.produk_hapus', id=item.id) }}" class="inline"
+                                  onsubmit="return confirmDelete(this, {{ ('Yakin hapus produk ' ~ item.nama_jus ~ '?')|tojson|forceescape }});">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="text-red-500 hover:underline text-xs">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endfor %}
+</div>
+
+<div id="produkKosong" class="hidden bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-200 dark:border-gray-600 px-6 py-10 text-center text-sm text-gray-400">
+    Tidak ada produk yang cocok dengan pencarian.
+</div>
+{% else %}
+<div class="bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-200 dark:border-gray-600 px-6 py-14 text-center">
+    <div class="text-4xl mb-3">🧃</div>
+    <p class="font-semibold text-gray-700 dark:text-gray-200">Belum ada data produk</p>
+    <p class="text-sm text-gray-400 dark:text-gray-500 mt-1">Klik "+ Tambah Produk" untuk mulai menambahkan menu.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Cari produk: sembunyikan baris & kategori yang tidak cocok
+    (function () {
+        const input = document.getElementById('cariProduk');
+        if (!input) return;
+        input.addEventListener('input', function () {
+            const q = input.value.trim().toLowerCase();
+            let adaHasil = false;
+            document.querySelectorAll('.js-kategori').forEach(function (sec) {
+                let cocok = 0;
+                sec.querySelectorAll('.js-baris-produk').forEach(function (tr) {
+                    const tampil = !q || tr.dataset.nama.indexOf(q) !== -1;
+                    tr.classList.toggle('hidden', !tampil);
+                    if (tampil) cocok++;
+                });
+                sec.classList.toggle('hidden', cocok === 0);
+                if (cocok) adaHasil = true;
+            });
+            document.getElementById('produkKosong').classList.toggle('hidden', adaHasil);
+        });
+    })();
+</script>
+{% endblock %}

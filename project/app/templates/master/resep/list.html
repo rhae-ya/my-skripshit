@@ -1,0 +1,39 @@
+{% extends "layout_app.html" %}
+{% block title %}Resep Produk - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Resep Produk{% endblock %}
+
+{% block page_content %}
+<p class="text-sm text-gray-400 dark:text-gray-500 mb-4">Kelola komposisi bahan baku untuk setiap produk jus.</p>
+
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+            <tr>
+                <th class="px-5 py-3 font-medium">Nama Jus</th>
+                <th class="px-5 py-3 font-medium">Jumlah Bahan</th>
+                <th class="px-5 py-3 font-medium text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+            {% for item in produk %}
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ item.nama_jus }}</td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">
+                    {% set jumlah = item.recipes[0].details|length if item.recipes else 0 %}
+                    {% if jumlah > 0 %}
+                        <span class="text-xs bg-green-50 dark:bg-green-900/30 text-brand-green dark:text-green-300 px-2 py-1 rounded-full">{{ jumlah }} bahan</span>
+                    {% else %}
+                        <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 px-2 py-1 rounded-full">Belum ada resep</span>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-right">
+                    <a href="{{ url_for('master.resep_detail', product_id=item.id) }}" class="text-blue-500 hover:underline text-xs">Kelola Resep</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada data produk. Tambahkan produk jus dulu.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

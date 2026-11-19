@@ -1,0 +1,189 @@
+{% extends "layout_app.html" %}
+{% block title %}Preview Import Penjualan - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Preview Import Data Penjualan{% endblock %}
+
+{% block page_content %}
+<div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+        <p class="text-sm text-gray-500 dark:text-gray-400">File: <b class="text-gray-700 dark:text-gray-200 break-all">{{ nama_file }}</b></p>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Periksa hasil validasi di bawah. Belum ada data yang disimpan ke database.</p>
+    </div>
+</div>
+
+<!-- Ringkasan -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-4">
+        <p class="text-xs text-gray-400">Total Baris</p>
+        <p class="font-display text-2xl font-semibold text-gray-800 dark:text-white">{{ ringkasan.total }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-green-100 dark:border-green-900/40 p-4">
+        <p class="text-xs text-green-600 dark:text-green-400">Valid (akan disimpan)</p>
+        <p class="font-display text-2xl font-semibold text-green-700 dark:text-green-300">{{ ringkasan.valid }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-amber-100 dark:border-amber-900/40 p-4">
+        <p class="text-xs text-amber-600 dark:text-amber-400">Duplikat</p>
+        <p class="font-display text-2xl font-semibold text-amber-700 dark:text-amber-300">{{ ringkasan.duplikat }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-red-100 dark:border-red-900/40 p-4">
+        <p class="text-xs text-red-500">Tidak Valid</p>
+        <p class="font-display text-2xl font-semibold text-red-600 dark:text-red-300">{{ ringkasan.invalid }}</p>
+    </div>
+</div>
+
+<form id="previewForm" method="POST" action="{{ url_for('master.penjualan_import_proses', token=token) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if tidak_dikenal %}
+    <!-- Pemetaan produk -->
+    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 sm:p-5 mb-5">
+        <p class="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-1">⚠ {{ tidak_dikenal|length }} nama produk tidak ditemukan di Produk Jus</p>
+        <p class="text-xs text-amber-700 dark:text-amber-300 mb-3">Pilih produk yang sesuai untuk setiap nama di bawah, lalu klik <b>Terapkan Pemetaan</b>. Baris yang produknya belum dipetakan tidak akan diimpor.</p>
+        <div class="space-y-2">
+            {% for norm, tampil, jumlah in tidak_dikenal %}
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-white dark:bg-gray-800 rounded-lg border border-amber-100 dark:border-gray-700 px-3 py-2">
+                <input type="hidden" name="unk_{{ loop.index0 }}" value="{{ norm }}">
+                <div class="sm:w-1/2 text-sm">
+                    <span class="font-medium text-gray-700 dark:text-gray-100">{{ tampil }}</span>
+                    <span class="text-xs text-gray-400">({{ jumlah }} baris)</span>
+                </div>
+                <div class="sm:w-1/2 flex items-center gap-2">
+                    <span class="text-gray-400 text-sm">→</span>
+                    <select name="map_{{ loop.index0 }}" aria-label="Pilih produk untuk {{ tampil }}"
+                        class="w-full px-3 py-1.5 border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight">
+                        <option value="">— Jangan impor baris ini —</option>
+                        {% for p in produk %}
+                        <option value="{{ p.id }}" {{ 'selected' if pemetaan.get(norm) == p.id }}>{{ p.nama_jus }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="submit" formaction="{{ url_for('master.penjualan_import_preview', token=token) }}"
+            class="mt-3 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition">Terapkan Pemetaan</button>
+    </div>
+    {% endif %}
+
+    {% if ringkasan.duplikat > 0 %}
+    <!-- Opsi duplikat -->
+    <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 sm:p-5 mb-5">
+        <p class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1">{{ ringkasan.duplikat }} baris duplikat terdeteksi</p>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">Duplikat = tanggal dan produk yang sama sudah ada di database atau muncul lebih dari sekali di file. Transaksi tidak digabung otomatis.</p>
+        <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 mb-2 cursor-pointer">
+            <input type="radio" name="aksi_duplikat" value="lewati" checked class="mt-1 accent-green-700">
+            <span><b>Lewati baris duplikat</b>, simpan baris valid lainnya</span>
+        </label>
+        <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
+            <input type="radio" name="aksi_duplikat" value="batal" class="mt-1 accent-green-700">
+            <span><b>Batalkan seluruh import</b> (tidak ada data yang disimpan)</span>
+        </label>
+    </div>
+    {% endif %}
+
+    <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 sm:p-5 mb-5">
+        <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
+            <input type="checkbox" name="kurangi_stok" value="1" class="mt-1 accent-green-700">
+            <span><b>Kurangi stok bahan baku</b> sesuai resep untuk data yang diimpor
+                <span class="block text-xs text-gray-400 dark:text-gray-500 mt-0.5">Biarkan kosong untuk data historis (mis. dataset untuk training), supaya stok saat ini tidak berubah. Bahan yang konversinya belum diatur tidak dikurangi.</span>
+            </span>
+        </label>
+    </div>
+
+    <!-- Tabel baris -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-5">
+        <div class="flex flex-wrap items-center gap-2 px-4 sm:px-5 py-3 border-b border-gray-100 dark:border-gray-700">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mr-2">Detail Baris</p>
+            {% for kode, nama in [('semua', 'Semua'), ('valid', 'Valid'), ('duplikat', 'Duplikat'), ('invalid', 'Tidak valid')] %}
+            <button type="button" data-filter="{{ kode }}"
+                class="js-filter text-xs px-3 py-1 rounded-full border transition
+                {{ 'bg-brand-green text-white border-brand-green' if kode == 'semua' else 'border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700' }}">{{ nama }}</button>
+            {% endfor %}
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-left text-xs">
+                    <tr>
+                        <th class="px-4 py-2.5 font-medium">Baris</th>
+                        <th class="px-4 py-2.5 font-medium">Tanggal</th>
+                        <th class="px-4 py-2.5 font-medium">Nama Produk</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Jumlah</th>
+                        <th class="px-4 py-2.5 font-medium">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    {% for r in hasil %}
+                    <tr data-status="{{ r.status }}">
+                        <td class="px-4 py-2 text-gray-400">{{ r.no }}</td>
+                        <td class="px-4 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            {{ r.tanggal.strftime("%d-%m-%Y") if r.tanggal else (r.tanggal_raw or '—') }}
+                        </td>
+                        <td class="px-4 py-2 text-gray-700 dark:text-gray-100">
+                            {{ r.produk_nama or r.produk_file or '—' }}
+                            {% if r.produk_nama and r.produk_nama != r.produk_file %}<span class="text-xs text-gray-400">(dari "{{ r.produk_file }}")</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-2 text-right text-gray-600 dark:text-gray-300">{{ r.jumlah if r.jumlah is not none else (r.jumlah_raw or '—') }}</td>
+                        <td class="px-4 py-2">
+                            {% if r.status == 'valid' %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300 font-medium">Valid</span>
+                            {% elif r.status == 'duplikat' %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 font-medium">Duplikat</span>
+                            <span class="text-xs text-gray-400 ml-1">{{ r.alasan_duplikat }}</span>
+                            {% else %}
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-300 font-medium">Tidak valid</span>
+                            <span class="text-xs text-red-500 ml-1">{{ r.error }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if terpotong %}
+        <p class="px-5 py-3 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700">
+            Menampilkan {{ batas }} baris (baris bermasalah ditampilkan lebih dulu). Seluruh {{ ringkasan.total }} baris tetap divalidasi saat import.
+        </p>
+        {% endif %}
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+        <button type="submit" formaction="{{ url_for('master.penjualan_import_batal', token=token) }}" formnovalidate
+            class="border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium px-5 py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">Batalkan</button>
+        <button type="submit" id="btnKonfirmasi"
+            {{ 'disabled' if ringkasan.valid == 0 }}
+            class="bg-brand-green hover:bg-green-900 text-white font-semibold px-5 py-2.5 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Konfirmasi Import ({{ ringkasan.valid }} data)
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Filter baris berdasarkan status
+    document.querySelectorAll('.js-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const f = btn.dataset.filter;
+            document.querySelectorAll('tr[data-status]').forEach(function (tr) {
+                tr.classList.toggle('hidden', f !== 'semua' && tr.dataset.status !== f);
+            });
+            document.querySelectorAll('.js-filter').forEach(function (b) {
+                const aktif = b === btn;
+                b.classList.toggle('bg-brand-green', aktif);
+                b.classList.toggle('text-white', aktif);
+                b.classList.toggle('border-brand-green', aktif);
+            });
+        });
+    });
+
+    // Indikator loading saat proses simpan / pemetaan
+    document.getElementById('previewForm').addEventListener('submit', function (e) {
+        const btn = e.submitter;
+        if (!btn) return;
+        const teks = btn.id === 'btnKonfirmasi' ? 'Menyimpan data...' : 'Memproses...';
+        setTimeout(function () {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="inline-block animate-spin mr-1">⏳</span> ' + teks;
+        }, 0);
+    });
+</script>
+{% endblock %}

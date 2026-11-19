@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ judul }} - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}{{ judul }}{% endblock %}
+
+{% block page_content %}
+{# Kelas input dipakai bersama: teks gelap di mode terang, teks terang di atas abu gelap di mode gelap #}
+{% set input_cls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-greenlight dark:focus:ring-brand-orange" %}
+
+<div class="max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-4">
+            <label for="{{ form.nama_jus.id }}" class="block text-sm font-medium text-gray-600 dark:text-gray-200 mb-1">{{ form.nama_jus.label.text }}</label>
+            {{ form.nama_jus(class_=input_cls, placeholder="Contoh: Jus Mangga", autofocus=true) }}
+            {% for error in form.nama_jus.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="mb-4">
+            <label for="{{ form.harga.id }}" class="block text-sm font-medium text-gray-600 dark:text-gray-200 mb-1">{{ form.harga.label.text }}</label>
+            {{ form.harga(class_=input_cls, placeholder="15000") }}
+            {% for error in form.harga.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="mb-6 flex items-center gap-2">
+            {{ form.status(class_="w-4 h-4 text-brand-green rounded focus:ring-brand-greenlight") }}
+            <label for="{{ form.status.id }}" class="text-sm text-gray-600 dark:text-gray-200">{{ form.status.label.text }}</label>
+        </div>
+
+        <div class="flex gap-3">
+            {{ form.submit(class_="flex-1 bg-brand-green hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer") }}
+            <a href="{{ url_for('master.produk_list') }}" class="flex-1 text-center border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
