@@ -197,6 +197,48 @@ def penjualan_edit(id):
     return render_template("master/penjualan/form.html", form=form, judul="Edit Data Penjualan")
 
 
+BATAS_HAPUS_MASSAL = 5000
+
+
+@master_bp.route("/penjualan/hapus-massal", methods=["POST"])
+@login_required
+def penjualan_hapus_massal():
+    """Hapus banyak data penjualan sekaligus. `ids` = id dipisah koma (satu field agar tidak kena batas jumlah field form)."""
+    mentah = request.form.get("ids", "")
+    try:
+        ids = list({int(x) for x in mentah.split(",") if x.strip()})
+    except ValueError:
+        ids = []
+
+    if not ids:
+        flash("Tidak ada data penjualan yang dipilih.", "error")
+        return _redirect_konteks_modal()
+    if len(ids) > BATAS_HAPUS_MASSAL:
+        flash(f"Terlalu banyak data dipilih sekaligus (maksimal {BATAS_HAPUS_MASSAL}).", "error")
+        return _redirect_konteks_modal()
+
+    data = Sale.query.filter(Sale.id.in_(ids)).all()
+    if not data:
+        flash("Data yang dipilih tidak ditemukan (mungkin sudah dihapus).", "error")
+        return _redirect_konteks_modal()
+
+    try:
+        # Stok dikembalikan hanya untuk penjualan yang memang pernah mengurangi stok
+        peringatan = stok.terapkan_banyak(
+            [(s.product_id, s.jumlah_terjual) for s in data if s.stok_terpotong], arah=+1)
+        for s in data:
+            db.session.delete(s)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Gagal menghapus data penjualan. Tidak ada data yang diubah.", "error")
+        return _redirect_konteks_modal()
+
+    flash(f"{len(data)} data penjualan berhasil dihapus.", "success")
+    _flash_peringatan_stok(peringatan)
+    return _redirect_konteks_modal()
+
+
 @master_bp.route("/penjualan/<int:id>/hapus", methods=["POST"])
 @login_required
 def penjualan_hapus(id):

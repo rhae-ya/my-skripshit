@@ -115,11 +115,70 @@
                     if (!r.ok) throw new Error('gagal');
                     return r.text();
                 })
-                .then(function (html) { panel.innerHTML = html; panel.dataset.loaded = '1'; })
+                .then(function (html) { panel.innerHTML = html; panel.dataset.loaded = '1'; sinkronPilihan(panel); })
                 .catch(function () {
                     panel.innerHTML = '<p class="px-5 py-6 text-sm text-red-500 text-center">Gagal memuat transaksi. Tutup lalu buka kembali untuk mencoba lagi.</p>';
                 });
         }
+    }
+
+    // ---------- Pilih banyak transaksi & hapus massal ----------
+    // Pilihan disimpan di Set supaya tetap ada walau minggu lain dibuka/ditutup (isinya dimuat bertahap).
+    const terpilih = new Set();
+    const bar = document.getElementById('barPilihan');
+    const lblJumlah = document.getElementById('jumlahPilihan');
+
+    function perbaruiBar() {
+        if (!bar) return;
+        lblJumlah.textContent = terpilih.size;
+        bar.classList.toggle('hidden', terpilih.size === 0);
+    }
+    // Samakan centang di tabel (baris + kotak "pilih semua") dengan isi Set
+    function sinkronPilihan(panel) {
+        panel.querySelectorAll('.js-pilih-baris').forEach(function (cb) { cb.checked = terpilih.has(cb.value); });
+        const semua = panel.querySelector('.js-pilih-minggu');
+        if (semua) {
+            const baris = panel.querySelectorAll('.js-pilih-baris');
+            const n = panel.querySelectorAll('.js-pilih-baris:checked').length;
+            semua.checked = baris.length > 0 && n === baris.length;
+            semua.indeterminate = n > 0 && n < baris.length;
+        }
+        perbaruiBar();
+    }
+
+    document.addEventListener('change', function (e) {
+        const t = e.target;
+        if (t.classList.contains('js-pilih-baris')) {
+            if (t.checked) terpilih.add(t.value); else terpilih.delete(t.value);
+            sinkronPilihan(t.closest('[id^="minggu-"]') || document);
+        } else if (t.classList.contains('js-pilih-minggu')) {
+            const panel = t.closest('[id^="minggu-"]') || document;
+            panel.querySelectorAll('.js-pilih-baris').forEach(function (cb) {
+                cb.checked = t.checked;
+                if (t.checked) terpilih.add(cb.value); else terpilih.delete(cb.value);
+            });
+            sinkronPilihan(panel);
+        }
+    });
+
+    const btnBatalPilih = document.getElementById('btnBatalPilih');
+    if (btnBatalPilih) {
+        btnBatalPilih.addEventListener('click', function () {
+            terpilih.clear();
+            document.querySelectorAll('.js-pilih-baris, .js-pilih-minggu').forEach(function (cb) {
+                cb.checked = false; cb.indeterminate = false;
+            });
+            perbaruiBar();
+        });
+    }
+    const btnHapusPilihan = document.getElementById('btnHapusPilihan');
+    if (btnHapusPilihan) {
+        btnHapusPilihan.addEventListener('click', function () {
+            if (terpilih.size === 0) return;
+            document.getElementById('idsHapusMassal').value = Array.from(terpilih).join(',');
+            confirmDelete(document.getElementById('formHapusMassal'),
+                'Hapus ' + terpilih.size + ' data penjualan yang dipilih? Tindakan ini tidak bisa dibatalkan.');
+        });
     }
 
     // ---------- Import ----------

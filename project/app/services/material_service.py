@@ -49,6 +49,9 @@ def hitung_kebutuhan_bahan_baku(product_id, total_prediksi):
     if not recipe or not recipe.details:
         return []
 
+    # Dari MySQL, hasil prediksi bisa berupa Decimal; samakan jadi float/Decimal sebelum dihitung
+    total_prediksi = float(total_prediksi)
+
     hasil = []
     for detail in recipe.details:
         bahan = detail.raw_material
@@ -56,7 +59,8 @@ def hitung_kebutuhan_bahan_baku(product_id, total_prediksi):
         total_kebutuhan = jumlah_per_produk * total_prediksi
         stok = float(bahan.stok_saat_ini)
 
-        kebutuhan_stok = ke_satuan_stok(bahan, Decimal(str(detail.jumlah_dibutuhkan)) * Decimal(str(total_prediksi)))
+        kebutuhan_stok = ke_satuan_stok(
+            bahan, Decimal(str(detail.jumlah_dibutuhkan)) * Decimal(str(total_prediksi)), detail.satuan)
         if kebutuhan_stok is None:
             total_stok = rekomendasi = stok_cukup = None
         else:
@@ -68,7 +72,7 @@ def hitung_kebutuhan_bahan_baku(product_id, total_prediksi):
         hasil.append({
             "raw_material_id": bahan.id,
             "nama_buah": bahan.nama_buah,
-            "satuan": satuan_resep_efektif(bahan),
+            "satuan": normalisasi_satuan(detail.satuan),
             "jumlah_per_produk": jumlah_per_produk,
             "total_kebutuhan": round(total_kebutuhan, 2),
             "satuan_stok": normalisasi_satuan(bahan.satuan),
@@ -76,7 +80,7 @@ def hitung_kebutuhan_bahan_baku(product_id, total_prediksi):
             "stok_saat_ini": round(stok, 2),
             "rekomendasi_beli": rekomendasi,
             "stok_cukup": stok_cukup,
-            "peringatan": peringatan_konversi(bahan),
+            "peringatan": peringatan_konversi(bahan, detail.satuan),
         })
 
     return hasil

@@ -46,14 +46,10 @@ def terapkan_penjualan(product_id, jumlah, arah=-1):
 
     for detail in recipe.details:
         bahan = detail.raw_material
-        if normalisasi_satuan(detail.satuan) != satuan_resep_efektif(bahan):
-            peringatan.append(
-                f"Satuan resep {bahan.nama_buah} pada {nama_produk} tidak sesuai satuan resep bahan; stok tidak diubah.")
-            continue
         kebutuhan_resep = Decimal(str(detail.jumlah_dibutuhkan)) * Decimal(jumlah)
-        kebutuhan_stok = ke_satuan_stok(bahan, kebutuhan_resep)
+        kebutuhan_stok = ke_satuan_stok(bahan, kebutuhan_resep, detail.satuan)  # satuan takaran di baris resep
         if kebutuhan_stok is None:
-            peringatan.append(f"{peringatan_konversi(bahan)} Stok {bahan.nama_buah} tidak dikurangi.")
+            peringatan.append(f"{peringatan_konversi(bahan, detail.satuan)} Stok {bahan.nama_buah} tidak dikurangi.")
             continue
         stok_baru = Decimal(str(bahan.stok_saat_ini)) + arah * kebutuhan_stok
         bahan.stok_saat_ini = stok_baru.quantize(PRESISI)

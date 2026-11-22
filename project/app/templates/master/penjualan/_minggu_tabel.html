@@ -2,6 +2,11 @@
     <table class="w-full text-sm">
         <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-left">
             <tr>
+                <th class="pl-4 sm:pl-5 pr-0 py-2.5 w-8">
+                    {% if transaksi %}
+                    <input type="checkbox" class="js-pilih-minggu w-4 h-4 accent-green-700 cursor-pointer align-middle" aria-label="Pilih semua transaksi minggu ini" title="Pilih semua di minggu ini">
+                    {% endif %}
+                </th>
                 <th class="px-4 sm:px-5 py-2.5 font-medium w-14">No.</th>
                 <th class="px-4 sm:px-5 py-2.5 font-medium whitespace-nowrap">Tanggal</th>
                 <th class="px-4 sm:px-5 py-2.5 font-medium">Nama Produk</th>
@@ -12,6 +17,9 @@
         <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
             {% for item in transaksi %}
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="pl-4 sm:pl-5 pr-0 py-2.5">
+                    <input type="checkbox" class="js-pilih-baris w-4 h-4 accent-green-700 cursor-pointer align-middle" value="{{ item.id }}" aria-label="Pilih transaksi {{ item.product.nama_jus }} {{ item.tanggal.strftime('%d-%m-%Y') }}">
+                </td>
                 <td class="px-4 sm:px-5 py-2.5 text-gray-400 dark:text-gray-500">{{ loop.index }}</td>
                 <td class="px-4 sm:px-5 py-2.5 text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ item.tanggal.strftime("%d-%m-%Y") }}</td>
                 <td class="px-4 sm:px-5 py-2.5 font-medium text-gray-700 dark:text-gray-100">{{ item.product.nama_jus }}</td>
@@ -30,7 +38,7 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="5" class="px-5 py-8 text-center text-gray-400 text-sm">Belum ada transaksi pada minggu ini.</td></tr>
+            <tr><td colspan="6" class="px-5 py-8 text-center text-gray-400 text-sm">Belum ada transaksi pada minggu ini.</td></tr>
             {% endfor %}
         </tbody>
     </table>

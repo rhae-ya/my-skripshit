@@ -14,7 +14,8 @@ from app.extensions import db
 from app.models import Product, RawMaterial, Recipe, RecipeDetail
 from app.master.forms import RecipeDetailForm, RecipeJumlahForm
 from app.services.satuan_service import (
-    label_satuan, label_satuan_resep, format_angka, satuan_resep_efektif, peringatan_konversi,
+    SATUAN_CHOICES, label_satuan, format_angka, normalisasi_satuan, pilihan_satuan,
+    satuan_terjangkau, peringatan_konversi,
 )
 
 
@@ -47,7 +48,7 @@ def resep_detail(product_id):
         return redirect(url_for("master.bahan_list"))
 
     form = RecipeDetailForm()
-    form.raw_material_id.choices = [(rm.id, f"{rm.nama_buah} ({label_satuan_resep(rm)})") for rm in daftar_bahan]
+    form.raw_material_id.choices = [(rm.id, f"{rm.nama_buah} (stok: {label_satuan(rm.satuan)})") for rm in daftar_bahan]
 
     if form.validate_on_submit():
         bahan = RawMaterial.query.get(form.raw_material_id.data)
@@ -60,24 +61,37 @@ def resep_detail(product_id):
                 recipe_id=recipe.id,
                 raw_material_id=bahan.id,
                 jumlah_dibutuhkan=form.jumlah_dibutuhkan.data,
-                satuan=satuan_resep_efektif(bahan),  # otomatis ikut SATUAN RESEP bahan baku
+                satuan=normalisasi_satuan(form.satuan.data),  # satuan takaran dipilih admin per bahan
             )
             db.session.add(detail)
             db.session.commit()
             flash(
                 f"'{bahan.nama_buah}' ({format_angka(detail.jumlah_dibutuhkan)} {label_satuan(detail.satuan)}) "
                 f"ditambahkan ke resep {product.nama_jus}.", "success")
-            if peringatan_konversi(bahan):
-                flash(peringatan_konversi(bahan) + " Atur di Bahan Baku > Edit agar stok bisa dikurangi otomatis.", "warning")
+            pesan = peringatan_konversi(bahan, detail.satuan)
+            if pesan:
+                flash(pesan + " Atur di Bahan Baku > Edit agar stok bisa dikurangi otomatis.", "warning")
 
         return redirect(url_for("master.resep_detail", product_id=product_id))
 
     return render_template(
         "master/resep/detail.html", product=product, recipe=recipe, form=form,
-        satuan_bahan={rm.id: label_satuan_resep(rm) for rm in daftar_bahan},
+        # per bahan: satuan bawaan di form + daftar satuan yang sudah bisa dikonversi ke satuan stok
+        info_bahan={rm.id: {"bawaan": _satuan_bawaan(rm), "ok": satuan_terjangkau(rm), "stok": label_satuan(rm.satuan)}
+                    for rm in daftar_bahan},
+        pilihan_satuan=SATUAN_CHOICES,
         edit_form=RecipeJumlahForm(),
-        peringatan_konversi={rm.id: peringatan_konversi(rm) for rm in daftar_bahan if peringatan_konversi(rm)},
+        pilihan_detail={d.id: pilihan_satuan(d.satuan) for d in recipe.details},
+        peringatan_detail={d.id: peringatan_konversi(d.raw_material, d.satuan)
+                           for d in recipe.details if peringatan_konversi(d.raw_material, d.satuan)},
     )
+
+
+def _satuan_bawaan(bahan):
+    """Satuan yang terpilih awal di form: satuan resep bahan; stok Kg biasanya ditakar Gram per gelas."""
+    if bahan.satuan_resep:
+        return normalisasi_satuan(bahan.satuan_resep)
+    return "gram" if normalisasi_satuan(bahan.satuan) == "kg" else normalisasi_satuan(bahan.satuan)
 
 
 @master_bp.route("/resep/<int:product_id>/detail/<int:detail_id>/ubah", methods=["POST"])
@@ -88,13 +102,17 @@ def resep_detail_ubah(product_id, detail_id):
         abort(404)
 
     form = RecipeJumlahForm()
+    form.satuan.choices = pilihan_satuan(detail.satuan)
     if form.validate_on_submit():
         detail.jumlah_dibutuhkan = form.jumlah_dibutuhkan.data
-        detail.satuan = satuan_resep_efektif(detail.raw_material)
+        detail.satuan = normalisasi_satuan(form.satuan.data)
         db.session.commit()
         flash(
-            f"Jumlah '{detail.raw_material.nama_buah}' diubah menjadi "
+            f"Takaran '{detail.raw_material.nama_buah}' diubah menjadi "
             f"{format_angka(detail.jumlah_dibutuhkan)} {label_satuan(detail.satuan)}.", "success")
+        pesan = peringatan_konversi(detail.raw_material, detail.satuan)
+        if pesan:
+            flash(pesan + " Atur di Bahan Baku > Edit agar stok bisa dikurangi otomatis.", "warning")
     else:
         pesan = next((e for errs in form.errors.values() for e in errs), "Jumlah tidak valid.")
         flash(pesan, "error")

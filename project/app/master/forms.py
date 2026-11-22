@@ -36,6 +36,8 @@ class RecipeDetailForm(FlaskForm):
     jumlah_dibutuhkan = DecimalField(
         "Jumlah Dibutuhkan (per 1 produk)", validators=[DataRequired(), NumberRange(min=0.001)], places=3
     )
+    # Satuan takaran per 1 produk (dipilih per bahan: mis. Semangka 200 Gram, Pisang 1 Buah)
+    satuan = SelectField("Satuan", choices=SATUAN_CHOICES, validators=[DataRequired(message="Pilih satuan takaran")])
     submit = SubmitField("Tambah ke Resep")
 
 
@@ -45,6 +47,7 @@ class RecipeJumlahForm(FlaskForm):
         "Jumlah", validators=[DataRequired(message="Jumlah wajib diisi"), NumberRange(min=0.001, message="Jumlah harus lebih dari 0")],
         places=3,
     )
+    satuan = SelectField("Satuan", choices=SATUAN_CHOICES, validators=[DataRequired(message="Pilih satuan takaran")])
 
 
 class SaleForm(FlaskForm):

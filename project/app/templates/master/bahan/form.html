@@ -23,7 +23,7 @@
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.satuan_resep.label.text }}</label>
             {{ form.satuan_resep(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100") }}
-            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Satuan kebutuhan di Resep Produk (mis. stok Kg, resep Buah).</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Satuan takaran bawaan di Resep Produk (mis. stok Kg, resep Buah). Di tiap resep satuannya tetap bisa dipilih lagi.</p>
             {% for error in form.satuan_resep.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
         </div>
 

@@ -80,22 +80,45 @@ def satuan_resep_efektif(bahan):
     return normalisasi_satuan(bahan.satuan_resep or bahan.satuan)
 
 
-def faktor_konversi(bahan):
+def _jalur_konversi(bahan):
     """
-    Berapa satuan resep dalam 1 satuan stok (Decimal), atau None kalau belum bisa ditentukan.
-    - satuan sama               -> 1
-    - Kg <-> Gram               -> konversi fisik (1 Kg = 1.000 Gram)
-    - selain itu                -> nilai yang diatur admin (konversi_resep), tidak ada tebakan
+    Peta {satuan: jumlah satuan itu dalam 1 satuan stok} untuk semua satuan yang BISA dikonversi
+    dari satuan stok bahan. Sumbernya hanya fakta pasti (1 Kg = 1.000 Gram) dan konversi yang
+    diatur admin di Bahan Baku (mis. 1 Kg = 4 Buah) - tidak ada tebakan.
     """
     stok = normalisasi_satuan(bahan.satuan)
-    resep = satuan_resep_efektif(bahan)
-    if stok == resep:
-        return Decimal("1")
-    if (stok, resep) in _KONVERSI_FISIK:
-        return _KONVERSI_FISIK[(stok, resep)]
-    if bahan.konversi_resep is not None and Decimal(str(bahan.konversi_resep)) > 0:
-        return Decimal(str(bahan.konversi_resep))
-    return None
+    sisi = []  # (dari, ke, ke_per_1_dari)
+    for (a, b), f in _KONVERSI_FISIK.items():
+        sisi.append((a, b, f))
+    alt = normalisasi_satuan(bahan.satuan_resep) if bahan.satuan_resep else None
+    if alt and alt != stok and bahan.konversi_resep is not None and Decimal(str(bahan.konversi_resep)) > 0:
+        k = Decimal(str(bahan.konversi_resep))
+        sisi.append((stok, alt, k))
+        sisi.append((alt, stok, Decimal("1") / k))
+
+    faktor = {stok: Decimal("1")}
+    berubah = True
+    while berubah:  # graf kecil: ulangi sampai tidak ada satuan baru yang terjangkau
+        berubah = False
+        for dari, ke, f in sisi:
+            if dari in faktor and ke not in faktor:
+                faktor[ke] = faktor[dari] * f
+                berubah = True
+    return faktor
+
+
+def faktor_konversi(bahan, satuan=None):
+    """
+    Berapa `satuan` (default: satuan resep bahan) dalam 1 satuan stok (Decimal),
+    atau None kalau konversinya belum bisa ditentukan.
+    """
+    target = normalisasi_satuan(satuan) if satuan else satuan_resep_efektif(bahan)
+    return _jalur_konversi(bahan).get(target)
+
+
+def satuan_terjangkau(bahan):
+    """Daftar satuan (nilai kanonik) yang sudah bisa dipakai di resep untuk bahan ini."""
+    return list(_jalur_konversi(bahan).keys())
 
 
 def perlu_input_konversi(satuan_stok, satuan_resep):
@@ -104,9 +127,9 @@ def perlu_input_konversi(satuan_stok, satuan_resep):
     return stok != resep and (stok, resep) not in _KONVERSI_FISIK
 
 
-def ke_satuan_stok(bahan, jumlah_resep):
-    """Ubah jumlah dalam satuan resep menjadi satuan stok (Decimal), None kalau konversi belum diatur."""
-    faktor = faktor_konversi(bahan)
+def ke_satuan_stok(bahan, jumlah_resep, satuan=None):
+    """Ubah jumlah dalam `satuan` (default satuan resep bahan) menjadi satuan stok (Decimal), None kalau konversi belum diatur."""
+    faktor = faktor_konversi(bahan, satuan)
     if faktor is None:
         return None
     return Decimal(str(jumlah_resep)) / faktor
@@ -123,11 +146,12 @@ def keterangan_konversi(bahan):
     return f"1 {label_satuan(stok)} = {format_angka(faktor, 4)} {label_satuan(resep)}"
 
 
-def peringatan_konversi(bahan):
+def peringatan_konversi(bahan, satuan=None):
     """Pesan peringatan kalau konversi bahan belum diatur, selain itu None."""
-    if faktor_konversi(bahan) is None:
+    target = normalisasi_satuan(satuan) if satuan else satuan_resep_efektif(bahan)
+    if faktor_konversi(bahan, target) is None:
         return (f"Konversi {bahan.nama_buah} belum diatur "
-                f"({label_satuan(bahan.satuan)} ke {label_satuan(satuan_resep_efektif(bahan))}).")
+                f"({label_satuan(bahan.satuan)} ke {label_satuan(target)}).")
     return None
 
 

@@ -27,10 +27,15 @@
                                    value="{{ '{:f}'.format(detail.jumlah_dibutuhkan.normalize()) }}"
                                    aria-label="Jumlah {{ detail.raw_material.nama_buah }}"
                                    class="w-24 px-2 py-1 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
-                            <span class="text-gray-700 dark:text-gray-200 font-medium">{{ detail.raw_material|satuan_resep_label }}</span>
-                            {% if detail.raw_material|ket_konversi %}<span class="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">({{ detail.raw_material|ket_konversi }})</span>{% endif %}
-                            {% if peringatan_konversi.get(detail.raw_material_id) %}<span class="text-[11px] text-amber-600 dark:text-amber-300 whitespace-nowrap" title="{{ peringatan_konversi[detail.raw_material_id] }}">⚠ konversi belum diatur</span>{% endif %}
+                            <select name="satuan" aria-label="Satuan {{ detail.raw_material.nama_buah }}"
+                                    class="px-2 py-1 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100">
+                                {% for nilai, label in pilihan_detail[detail.id] %}
+                                <option value="{{ nilai }}" {{ 'selected' if nilai|lower == detail.satuan|lower else '' }}>{{ 'Buah' if nilai == 'buah' else label }}</option>
+                                {% endfor %}
+                            </select>
                             <button type="submit" class="text-brand-green dark:text-green-300 hover:underline text-xs">Simpan</button>
+                            <span class="text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap">stok: {{ detail.raw_material.satuan|label_satuan }}</span>
+                            {% if peringatan_detail.get(detail.id) %}<span class="text-[11px] text-amber-600 dark:text-amber-300 whitespace-nowrap" title="{{ peringatan_detail[detail.id] }}">⚠ konversi belum diatur</span>{% endif %}
                         </form>
                     </td>
                     <td class="px-5 py-3 text-right">
@@ -60,8 +65,11 @@
                 <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ form.jumlah_dibutuhkan.label.text }}</label>
                 <div class="flex items-center gap-2">
                     {{ form.jumlah_dibutuhkan(class_="flex-1 min-w-0 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="Contoh: 5 atau 0,5", step="any", min="0.001") }}
-                    <span id="satuanResep" class="text-sm font-semibold text-gray-700 dark:text-gray-200 min-w-[3rem]"></span>
+                    {{ form.satuan(class_="px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100") }}
                 </div>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Pilih satuan takaran untuk 1 produk, misalnya Semangka <b>200 Gram</b> atau Pisang <b>1 Buah</b>. Stok bahan tetap dicatat di satuan stoknya (<span id="infoStok">-</span>).</p>
+                <p id="infoKonversi" class="hidden text-xs text-amber-600 dark:text-amber-300 mt-1">⚠ Konversi satuan ini belum diatur di Bahan Baku, jadi stok tidak akan dikurangi otomatis.</p>
+                {% for error in form.satuan.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
                 {% for error in form.jumlah_dibutuhkan.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
             </div>
             {{ form.submit(class_="w-full bg-brand-green hover:bg-green-700 text-white text-sm font-semibold py-2 rounded-lg transition cursor-pointer") }}
@@ -70,14 +78,35 @@
 </div>
 
 <script>
-    // Satuan kebutuhan otomatis mengikuti satuan bahan baku yang dipilih
+    // Pilihan satuan takaran per bahan: satuan bawaan menyesuaikan bahan, dan satuan yang
+    // konversinya belum diatur diberi peringatan (stok tidak dikurangi dengan konversi karangan).
     (function () {
-        var satuan = {{ satuan_bahan|tojson }};
+        var info = {{ info_bahan|tojson }};
         var pilih = document.getElementById('{{ form.raw_material_id.id }}');
-        var label = document.getElementById('satuanResep');
-        function perbarui() { label.textContent = satuan[pilih.value] || ''; }
-        pilih.addEventListener('change', perbarui);
-        perbarui();
+        var satuan = document.getElementById('{{ form.satuan.id }}');
+        var infoStok = document.getElementById('infoStok');
+        var infoKonversi = document.getElementById('infoKonversi');
+        var dasar = {};
+        Array.prototype.forEach.call(satuan.options, function (o) { dasar[o.value] = o.text; });
+
+        function tandai() {
+            var d = info[pilih.value];
+            if (!d) return;
+            Array.prototype.forEach.call(satuan.options, function (o) {
+                o.text = dasar[o.value] + (d.ok.indexOf(o.value) === -1 ? ' (konversi belum diatur)' : '');
+            });
+            infoKonversi.classList.toggle('hidden', d.ok.indexOf(satuan.value) !== -1);
+        }
+        function ganti() {
+            var d = info[pilih.value];
+            if (!d) return;
+            infoStok.textContent = d.stok;
+            satuan.value = d.bawaan;
+            tandai();
+        }
+        pilih.addEventListener('change', ganti);
+        satuan.addEventListener('change', tandai);
+        ganti();
     })();
 </script>
 {% endblock %}

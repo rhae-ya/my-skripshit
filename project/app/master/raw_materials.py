@@ -39,9 +39,7 @@ def _simpan_satuan(item, form):
     else:
         item.konversi_resep = None                      # satuan sama / Kg<->Gram: konversi otomatis
 
-    # Satuan di baris resep selalu mengikuti satuan resep bahan (angka jumlahnya tidak diubah)
-    if item.id:
-        RecipeDetail.query.filter_by(raw_material_id=item.id).update({"satuan": satuan_resep_efektif(item)})
+    # Satuan takaran tiap baris resep dipilih di halaman Resep Produk, jadi tidak diubah di sini.
     return peringatan_konversi(item)
 
 
@@ -89,7 +87,6 @@ def bahan_edit(id):
         form.satuan_resep.data = normalisasi_satuan(item.satuan_resep) if item.satuan_resep else SAMA_DENGAN_STOK
 
     if form.validate_on_submit():
-        satuan_resep_lama = satuan_resep_efektif(item)
         item.nama_buah = form.nama_buah.data
         item.harga = form.harga.data
         # Mengganti satuan TIDAK mengubah angka stok. Form menampilkan stok 2 desimal, jadi angka
@@ -101,9 +98,6 @@ def bahan_edit(id):
         peringatan = _simpan_satuan(item, form)
         db.session.commit()
         flash(f"Bahan baku '{item.nama_buah}' berhasil diperbarui.", "success")
-        if satuan_resep_efektif(item) != satuan_resep_lama and item.recipe_details:
-            flash(f"Satuan resep {item.nama_buah} berubah ke {label_satuan(satuan_resep_efektif(item))}. "
-                  "Angka jumlah di resep tidak dikonversi otomatis, mohon periksa kembali.", "warning")
         if peringatan:
             flash(peringatan + " Stok tidak akan dikurangi otomatis sebelum konversi diatur.", "warning")
         return redirect(url_for("master.bahan_list"))
