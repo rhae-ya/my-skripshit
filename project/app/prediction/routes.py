@@ -2,7 +2,7 @@
 Blueprint: Prediction
 ========================
 Alur: Admin/Owner pilih Produk + Bulan + Tahun -> sistem menghasilkan
-fitur untuk setiap hari di bulan tsb -> model Random Forest yang aktif
+fitur untuk setiap hari BUKA di bulan tsb -> model Random Forest yang aktif
 memprediksi tiap hari -> dijumlahkan jadi total prediksi 1 bulan.
 """
 
@@ -26,14 +26,20 @@ NAMA_BULAN = [
     "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ]
 
+# Hari tutup rutin Local Juice (0 = Senin ... 5 = Sabtu, 6 = Minggu).
+# Hari ini tidak ikut diprediksi, karena tidak ada penjualan sama sekali.
+HARI_TUTUP = {5}
+
 
 def _bangun_fitur_harian(product_id, bulan, tahun, feature_columns):
-    """Bangun 1 baris fitur untuk setiap hari dalam bulan tsb, sesuai skema fitur model."""
+    """Bangun 1 baris fitur untuk setiap hari buka dalam bulan tsb, sesuai skema fitur model."""
     jumlah_hari = calendar.monthrange(tahun, bulan)[1]
     baris = []
 
     for hari in range(1, jumlah_hari + 1):
         tgl = date(tahun, bulan, hari)
+        if tgl.weekday() in HARI_TUTUP:
+            continue
         row = {
             "hari": tgl.day,
             "bulan": tgl.month,

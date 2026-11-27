@@ -10,6 +10,7 @@ tersebut (akan tampil sebagai kotak hitam). Pakai teks biasa "R2" saja.
 """
 
 import io
+import json
 from datetime import datetime
 
 from reportlab.lib.pagesizes import A4
@@ -122,6 +123,17 @@ def generate_laporan_pdf():
             ["MAE", f"{model_aktif.mae:.3f}" if model_aktif.mae is not None else "-"],
             ["RMSE", f"{model_aktif.rmse:.3f}" if model_aktif.rmse is not None else "-"],
             ["R2 Score", f"{model_aktif.r2_score:.3f}" if model_aktif.r2_score is not None else "-"],
+        ]
+        evaluasi = json.loads(model_aktif.actual_vs_pred) if model_aktif.actual_vs_pred else {}
+        if evaluasi.get("periode_uji"):
+            info.append(["Periode data uji", evaluasi["periode_uji"]])
+        if evaluasi.get("pembanding"):
+            p = evaluasi["pembanding"]
+            info.append(["Pembanding", "Tebak rata-rata penjualan harian tiap produk (data uji yang sama)"])
+            info.append(["MAE pembanding", f"{p['mae']:.3f}"])
+            info.append(["RMSE pembanding", f"{p['rmse']:.3f}"])
+            info.append(["R2 pembanding", f"{p['r2_score']:.3f}"])
+        info += [
             ["n_estimators", str(model_aktif.n_estimators)],
             ["max_depth", str(model_aktif.max_depth) if model_aktif.max_depth else "tanpa batas"],
         ]

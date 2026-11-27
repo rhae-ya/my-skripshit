@@ -11,32 +11,56 @@
         <span class="font-display text-2xl font-semibold px-4 py-2 rounded-xl
             {{ 'bg-green-50 text-brand-green' if interpretasi.tingkat == 'baik'
                else 'bg-orange-50 text-brand-orange' if interpretasi.tingkat == 'cukup'
-               else 'bg-red-50 text-red-600' }}">
+               else 'bg-red-50 text-red-600' if interpretasi.tingkat == 'kurang'
+               else 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200' }}">
             {{ interpretasi.label }}
         </span>
-        <span class="text-sm text-gray-500 dark:text-gray-400">({{ interpretasi.persen }}% akurat)</span>
+        <span class="text-sm text-gray-500 dark:text-gray-400">{{ interpretasi.ringkas }}</span>
     </div>
     <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">{{ interpretasi.deskripsi }}</p>
-    {% if deskripsi_mae %}<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ deskripsi_mae }}</p>{% endif %}
+    {% if actual_vs_pred.periode_uji %}
+    <p class="text-xs text-gray-400 dark:text-gray-500 mt-3">
+        Model belajar dari penjualan <strong>{{ actual_vs_pred.periode_latih }}</strong>, lalu diuji dengan
+        penjualan <strong>{{ actual_vs_pred.periode_uji }}</strong> (20% hari terakhir) yang belum pernah dilihatnya.
+        Setelah diuji, model dilatih ulang dengan seluruh data untuk dipakai di halaman Prediksi.
+    </p>
+    {% endif %}
 
     <details class="mt-4">
         <summary class="text-xs text-gray-400 dark:text-gray-500 cursor-pointer select-none hover:text-gray-600 dark:hover:text-gray-300">
-            Lihat angka statistik mentah (MAE, RMSE, R²)
+            Lihat angka statistik mentah (MAE, RMSE, R²) dan pembandingnya
         </summary>
-        <div class="grid grid-cols-3 gap-3 mt-3">
-            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
-                <p class="text-[11px] text-gray-500 dark:text-gray-400">MAE</p>
-                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.2f"|format(model_training.mae) if model_training.mae is not none else "-" }}</p>
-            </div>
-            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
-                <p class="text-[11px] text-gray-500 dark:text-gray-400">RMSE</p>
-                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.2f"|format(model_training.rmse) if model_training.rmse is not none else "-" }}</p>
-            </div>
-            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 text-center">
-                <p class="text-[11px] text-gray-500 dark:text-gray-400">R² Score</p>
-                <p class="text-lg font-bold text-gray-700 dark:text-gray-200">{{ "%.3f"|format(model_training.r2_score) if model_training.r2_score is not none else "-" }}</p>
-            </div>
-        </div>
+        <table class="w-full text-sm mt-3">
+            <thead class="bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400 text-left">
+                <tr>
+                    <th class="px-3 py-2 font-medium">Cara menebak</th>
+                    <th class="px-3 py-2 font-medium text-right">MAE</th>
+                    <th class="px-3 py-2 font-medium text-right">RMSE</th>
+                    <th class="px-3 py-2 font-medium text-right">R²</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50 dark:divide-gray-700 text-gray-700 dark:text-gray-200">
+                <tr>
+                    <td class="px-3 py-2 font-medium">Random Forest</td>
+                    <td class="px-3 py-2 text-right">{{ "%.2f"|format(model_training.mae) if model_training.mae is not none else "-" }}</td>
+                    <td class="px-3 py-2 text-right">{{ "%.2f"|format(model_training.rmse) if model_training.rmse is not none else "-" }}</td>
+                    <td class="px-3 py-2 text-right">{{ "%.3f"|format(model_training.r2_score) if model_training.r2_score is not none else "-" }}</td>
+                </tr>
+                {% if pembanding %}
+                <tr>
+                    <td class="px-3 py-2">Pembanding: tebak rata-rata harian tiap produk</td>
+                    <td class="px-3 py-2 text-right">{{ "%.2f"|format(pembanding.mae) }}</td>
+                    <td class="px-3 py-2 text-right">{{ "%.2f"|format(pembanding.rmse) }}</td>
+                    <td class="px-3 py-2 text-right">{{ "%.3f"|format(pembanding.r2_score) }}</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+        <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+            MAE dan RMSE dalam satuan cup per produk per hari; makin kecil makin baik.
+            R² bukan persentase akurasi: R² = 0 artinya sama saja dengan menebak satu angka rata-rata data uji
+            untuk semua produk, dan nilai negatif artinya lebih buruk dari itu.
+        </p>
     </details>
 </div>
 

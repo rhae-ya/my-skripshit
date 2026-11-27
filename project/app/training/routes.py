@@ -15,8 +15,8 @@ from app.extensions import db
 from app.models import Sale, ModelTraining, Product
 from app.auth.decorators import role_required
 from app.training.forms import TrainingForm
-from app.machine_learning.train import latih_model_dari_dataframe, simpan_model
-from app.services.ml_explain_service import interpretasi_r2, deskripsi_mae, label_fitur
+from app.machine_learning.train import latih_model_dari_dataframe, simpan_model, DataTidakCukupError
+from app.services.ml_explain_service import interpretasi_model, label_fitur
 
 training_bp = Blueprint("training", __name__)
 
@@ -56,7 +56,11 @@ def index():
             "min_samples_leaf": form.min_samples_leaf.data,
         }
 
-        model, feature_columns, hasil_evaluasi, actual_vs_pred = latih_model_dari_dataframe(df, params)
+        try:
+            model, feature_columns, hasil_evaluasi, actual_vs_pred = latih_model_dari_dataframe(df, params)
+        except DataTidakCukupError as e:
+            flash(str(e), "error")
+            return redirect(url_for("training.index"))
         filepath = simpan_model(model, feature_columns, current_app.config["ML_MODEL_FOLDER"])
 
         # Nonaktifkan model lama, jadikan model baru ini yang aktif dipakai untuk prediksi
@@ -79,15 +83,18 @@ def index():
         db.session.add(training_baru)
         db.session.commit()
 
-        interpretasi = interpretasi_r2(hasil_evaluasi["r2_score"])
+        interpretasi = interpretasi_model(hasil_evaluasi["mae"], hasil_evaluasi["pembanding"]["mae"])
         flash(
-            f"Model berhasil dilatih! Tingkat akurasi: {interpretasi['label']} "
-            f"({interpretasi['persen']}%). {deskripsi_mae(hasil_evaluasi['mae'])}",
+            f"Model berhasil dilatih dan diuji dengan penjualan {hasil_evaluasi['periode_uji']}. "
+            f"Hasil: {interpretasi['label']} {interpretasi['ringkas']}. {interpretasi['deskripsi']}",
             "success",
         )
         return redirect(url_for("training.index"))
 
-    interpretasi_aktif = interpretasi_r2(riwayat[0].r2_score) if riwayat else None
+    pembanding_mae = {r.id: _baca_evaluasi(r).get("pembanding", {}).get("mae") for r in riwayat}
+    interpretasi_aktif = (
+        interpretasi_model(riwayat[0].mae, pembanding_mae[riwayat[0].id]) if riwayat else None
+    )
 
     return render_template(
         "training/index.html",
@@ -96,8 +103,15 @@ def index():
         total_data=total_data,
         minimal_data=MINIMAL_DATA,
         interpretasi_aktif=interpretasi_aktif,
-        deskripsi_mae=deskripsi_mae(riwayat[0].mae) if riwayat else None,
+        pembanding_mae=pembanding_mae,
     )
+
+
+def _baca_evaluasi(model_training):
+    """Isi JSON evaluasi model (titik grafik, periode, pembanding). Model lama bisa tidak punya sebagian kunci."""
+    if not model_training.actual_vs_pred:
+        return {"actual": [], "predicted": []}
+    return json.loads(model_training.actual_vs_pred)
 
 
 @training_bp.route("/evaluasi")
@@ -124,18 +138,16 @@ def evaluasi(model_id=None):
         for f in feature_importance_raw
     ]
 
-    actual_vs_pred = (
-        json.loads(model_training.actual_vs_pred) if model_training.actual_vs_pred
-        else {"actual": [], "predicted": []}
-    )
+    actual_vs_pred = _baca_evaluasi(model_training)
+    pembanding = actual_vs_pred.get("pembanding")
 
-    interpretasi = interpretasi_r2(model_training.r2_score)
+    interpretasi = interpretasi_model(model_training.mae, pembanding["mae"] if pembanding else None)
 
     return render_template(
         "training/evaluasi.html",
         model_training=model_training,
         feature_importance=feature_importance,
         actual_vs_pred=actual_vs_pred,
+        pembanding=pembanding,
         interpretasi=interpretasi,
-        deskripsi_mae=deskripsi_mae(model_training.mae),
     )

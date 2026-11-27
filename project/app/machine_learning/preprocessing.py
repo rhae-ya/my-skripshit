@@ -22,6 +22,35 @@ def remove_duplicate(df):
     return df.groupby(["tanggal", "product_id"], as_index=False)["jumlah_terjual"].sum()
 
 
+def isi_hari_tanpa_penjualan(df):
+    """
+    Lengkapi data supaya setiap produk punya 1 baris untuk setiap HARI BUKA.
+
+    Laporan penjualan hanya mencatat produk yang laku. Kalau baris kosong dibiarkan,
+    model hanya belajar dari hari ketika produk laku, sehingga prediksinya kebesaran.
+
+    Aturan:
+    - Hari buka = tanggal yang punya minimal 1 transaksi (produk apa pun).
+    - Produk yang tidak laku pada hari buka diisi jumlah_terjual = 0.
+    - Tanggal tanpa transaksi sama sekali (Sabtu tutup, libur, belum dicatat) TIDAK
+      ditambahkan, karena itu bukan penjualan nol.
+    - Produk yang dilengkapi = produk yang pernah muncul di data penjualan, dan semuanya
+      dianggap sudah ada di menu sejak hari buka pertama.
+
+    Contoh: 2 hari buka x 3 produk = 6 baris, walaupun yang tercatat cuma 4.
+    Input harus sudah melalui remove_duplicate (1 baris per tanggal+produk).
+    """
+    hari_buka = df["tanggal"].unique()
+    produk = df["product_id"].unique()
+    lengkap = pd.MultiIndex.from_product([hari_buka, produk], names=["tanggal", "product_id"])
+
+    return (
+        df.set_index(["tanggal", "product_id"])["jumlah_terjual"]
+        .reindex(lengkap, fill_value=0)
+        .reset_index()
+    )
+
+
 def sort_by_date(df):
     """Urutkan data berdasarkan tanggal, dari yang paling lama ke terbaru."""
     return df.sort_values("tanggal").reset_index(drop=True)
@@ -65,15 +94,17 @@ def preprocess_pipeline(df):
     Jalankan seluruh tahap preprocessing secara berurutan:
     1. Handle missing value
     2. Remove duplicate
-    3. Sort by date
-    4. Feature engineering
-    5. Encoding
+    3. Isi hari tanpa penjualan dengan 0 (khusus hari buka)
+    4. Sort by date
+    5. Feature engineering
+    6. Encoding
 
     Input df wajib punya kolom: tanggal, product_id, jumlah_terjual
     Return: (df_hasil, daftar_kolom_fitur)
     """
     df = handle_missing_value(df)
     df = remove_duplicate(df)
+    df = isi_hari_tanpa_penjualan(df)
     df = sort_by_date(df)
     df = feature_engineering(df)
     df = encode_produk(df)

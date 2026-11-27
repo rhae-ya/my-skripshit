@@ -15,16 +15,14 @@
                 <span class="font-display text-2xl font-semibold px-4 py-2 rounded-xl
                     {{ 'bg-green-50 text-brand-green' if interpretasi_aktif.tingkat == 'baik'
                        else 'bg-orange-50 text-brand-orange' if interpretasi_aktif.tingkat == 'cukup'
-                       else 'bg-red-50 text-red-600' }}">
+                       else 'bg-red-50 text-red-600' if interpretasi_aktif.tingkat == 'kurang'
+                       else 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200' }}">
                     {{ interpretasi_aktif.label }}
                 </span>
-                <span class="text-sm text-gray-500 dark:text-gray-400">({{ interpretasi_aktif.persen }}% akurat)</span>
+                <span class="text-sm text-gray-500 dark:text-gray-400">{{ interpretasi_aktif.ringkas }}</span>
             </div>
 
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">{{ interpretasi_aktif.deskripsi }}</p>
-            {% if deskripsi_mae %}
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ deskripsi_mae }}</p>
-            {% endif %}
 
             <p class="text-xs text-gray-400 dark:text-gray-500 mt-4">
                 Terakhir dilatih: {{ aktif.trained_at.strftime("%d-%m-%Y %H:%M") }}
@@ -70,18 +68,20 @@
                 <thead class="bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400 text-left">
                     <tr>
                         <th class="px-5 py-2.5 font-medium">Waktu</th>
-                        <th class="px-5 py-2.5 font-medium">Tingkat Akurasi</th>
+                        <th class="px-5 py-2.5 font-medium">Rata-rata Meleset</th>
                         <th class="px-5 py-2.5 font-medium">Status</th>
                         <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
                     {% for r in riwayat %}
-                    {% set interp = r.r2_score %}
                     <tr>
                         <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">{{ r.trained_at.strftime("%d-%m-%Y %H:%M") }}</td>
                         <td class="px-5 py-2.5 text-gray-600 dark:text-gray-300">
-                            {% if r.r2_score is not none %}{{ (r.r2_score * 100) | round | int }}%{% else %}-{% endif %}
+                            {% if r.mae is not none %}{{ r.mae|angka(2) }} cup{% else %}-{% endif %}
+                            {% if pembanding_mae[r.id] is not none %}
+                            <span class="text-xs text-gray-400 dark:text-gray-500">(tebakan rata-rata: {{ pembanding_mae[r.id]|angka(2) }})</span>
+                            {% endif %}
                         </td>
                         <td class="px-5 py-2.5">
                             {% if r.is_active %}<span class="text-xs bg-green-50 text-brand-green px-2 py-1 rounded-full">Dipakai Sekarang</span>{% endif %}
@@ -102,6 +102,7 @@
         <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Latih Ulang Model</p>
         <p class="text-xs text-gray-400 dark:text-gray-500 mb-4">
             Sistem akan belajar dari <strong>{{ total_data }}</strong> data penjualan yang sudah tercatat.
+            Pada hari buka, produk yang tidak laku otomatis dihitung terjual 0.
             Prosesnya otomatis — cukup klik tombol di bawah.
         </p>
 
