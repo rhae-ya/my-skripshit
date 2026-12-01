@@ -14,8 +14,10 @@ from app.models.model_training import ModelTraining
 from app.models.waste import Waste
 from app.models.setting import Setting
 from app.models.import_history import ImportHistory
+from app.models.rencana_belanja import RencanaBelanja, RencanaBelanjaDetail
 
 __all__ = [
     "User", "Product", "RawMaterial", "Recipe", "RecipeDetail",
     "Sale", "Prediction", "ModelTraining", "Waste", "Setting", "ImportHistory",
+    "RencanaBelanja", "RencanaBelanjaDetail",
 ]

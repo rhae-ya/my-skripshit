@@ -1,0 +1,83 @@
+{% extends "layout_app.html" %}
+{% block title %}Rencana Belanja - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Rencana Belanja Buah{% endblock %}
+
+{% block page_content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+    <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 text-sm text-gray-500 dark:text-gray-400 space-y-2">
+            <p class="font-semibold text-gray-700 dark:text-gray-200">Belanja buah secukupnya, supaya tidak ada yang busuk terbuang.</p>
+            <p>
+                Pilih mau belanja untuk berapa hari, lalu klik <strong>"Buat Rencana Belanja"</strong>.
+                Sistem akan menebak berapa cup tiap jus akan laku (dari pola penjualan sebelumnya),
+                menghitung buah yang dibutuhkan dari resep, lalu menguranginya dengan stok yang ada.
+            </p>
+            <p class="text-xs text-gray-400 dark:text-gray-500">
+                Hari Sabtu (toko libur) tidak dihitung. Buah yang cepat busuk hanya dihitung sampai masa simpannya,
+                lalu kamu akan diingatkan kapan perlu belanja lagi.
+            </p>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 p-5 pb-3">Rencana Sebelumnya</p>
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+                    <tr>
+                        <th class="px-5 py-2.5 font-medium">Dibuat</th>
+                        <th class="px-5 py-2.5 font-medium">Untuk Tanggal</th>
+                        <th class="px-5 py-2.5 font-medium">Buah Dibeli</th>
+                        <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    {% for r in riwayat %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">{{ r.dibuat_pada.strftime("%d-%m-%Y %H:%M") }}</td>
+                        <td class="px-5 py-2.5 text-gray-700 dark:text-gray-100">
+                            {{ format_tanggal(r.tanggal_mulai) }} &ndash; {{ format_tanggal(r.tanggal_selesai) }}
+                            <span class="text-xs text-gray-400 dark:text-gray-500">({{ r.periode_hari }} hari)</span>
+                        </td>
+                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">
+                            {{ r.details|selectattr("beli")|list|length }} dari {{ r.details|length }} buah
+                        </td>
+                        <td class="px-5 py-2.5 text-right">
+                            <a href="{{ url_for('rencana.detail', rencana_id=r.id) }}" class="text-blue-500 hover:underline text-xs">Lihat</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada rencana belanja.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 h-fit">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-4">Buat Rencana Baru</p>
+        {% if model_aktif %}
+        <form method="POST" class="js-loading-form">
+            {{ form.hidden_tag() }}
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{{ form.periode_hari.label.text }}</p>
+            <div class="grid grid-cols-3 gap-2 mb-5">
+                {% for pilihan in form.periode_hari %}
+                <label class="cursor-pointer">
+                    {{ pilihan(class_="peer sr-only") }}
+                    <span class="block text-center text-sm font-medium py-2.5 rounded-xl border border-gray-200 dark:border-gray-600
+                                 text-gray-600 dark:text-gray-300 peer-checked:bg-brand-green peer-checked:text-white peer-checked:border-brand-green transition">
+                        {{ pilihan.label.text }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+            {{ form.submit(class_="w-full bg-brand-green hover:bg-brand-green/90 text-white text-sm font-semibold py-3 rounded-xl transition cursor-pointer shadow-lg shadow-brand-green/20") }}
+        </form>
+        <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-3">Dihitung mulai besok (hari buka berikutnya).</p>
+        {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-500">
+            Sistem belum bisa menebak penjualan karena model belum dilatih. Minta admin melatih model dulu di menu Training Model.
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

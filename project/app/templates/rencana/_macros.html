@@ -1,0 +1,8 @@
+{# Tampilkan jumlah dalam satuan stok; gram/ml besar diringkas jadi kg/liter supaya mudah dibaca. #}
+{% macro jumlah(nilai, satuan) -%}
+    {%- if nilai is none -%}-
+    {%- elif satuan == "gram" and nilai >= 1000 -%}{{ (nilai / 1000)|angka(2) }} Kg
+    {%- elif satuan == "ml" and nilai >= 1000 -%}{{ (nilai / 1000)|angka(2) }} liter
+    {%- else -%}{{ nilai|angka(2) }} {{ satuan|label_satuan }}
+    {%- endif -%}
+{%- endmacro %}

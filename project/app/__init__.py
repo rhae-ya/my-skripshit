@@ -55,6 +55,7 @@ def create_app(config_name=None):
     from app.master import master_bp
     from app.training.routes import training_bp
     from app.prediction.routes import prediction_bp
+    from app.rencana.routes import rencana_bp
     from app.waste.routes import waste_bp
     from app.reports.routes import reports_bp
 
@@ -64,6 +65,7 @@ def create_app(config_name=None):
     app.register_blueprint(master_bp, url_prefix="/master")
     app.register_blueprint(training_bp, url_prefix="/training")
     app.register_blueprint(prediction_bp, url_prefix="/prediction")
+    app.register_blueprint(rencana_bp, url_prefix="/rencana-belanja")
     app.register_blueprint(waste_bp, url_prefix="/waste")
     app.register_blueprint(reports_bp, url_prefix="/reports")
 

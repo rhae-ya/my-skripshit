@@ -1,0 +1,97 @@
+{% extends "layout_app.html" %}
+{% from "rencana/_macros.html" import jumlah %}
+{% block title %}Rencana Belanja - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Rencana Belanja Buah{% endblock %}
+
+{% block page_content %}
+<div class="flex items-center justify-between print:hidden">
+    <a href="{{ url_for('rencana.index') }}" class="text-xs text-gray-400 dark:text-gray-500 hover:underline">&larr; Kembali ke Rencana Belanja</a>
+    <button type="button" onclick="window.print()"
+        class="text-xs border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 px-3 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+        🖨️ Cetak
+    </button>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mt-3 mb-4">
+    <p class="text-xs text-gray-400 dark:text-gray-500">Belanja untuk</p>
+    <p class="font-display text-2xl font-semibold text-brand-green dark:text-green-300">
+        {{ format_tanggal(rencana.tanggal_mulai) }} &ndash; {{ format_tanggal(rencana.tanggal_selesai) }}
+    </p>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        {{ rencana.periode_hari }} hari ({{ rencana.jumlah_hari_buka }} hari buka, Sabtu libur).
+        {% if jumlah_perlu_beli %}
+            <strong class="text-red-500 dark:text-red-400">{{ jumlah_perlu_beli }} buah perlu dibeli.</strong>
+        {% else %}
+            <strong class="text-brand-green dark:text-green-300">Stok semua buah sudah cukup.</strong>
+        {% endif %}
+    </p>
+    <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+        Dibuat {{ rencana.dibuat_pada.strftime("%d-%m-%Y %H:%M") }}{% if rencana.user %} oleh {{ rencana.user.nama }}{% endif %}.
+        Stok yang dipakai adalah stok saat rencana dibuat.
+    </p>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-4">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 p-5 pb-3">Daftar Belanja</p>
+    <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
+            <tr>
+                <th class="px-5 py-2.5 font-medium">Buah</th>
+                <th class="px-5 py-2.5 font-medium">Butuh</th>
+                <th class="px-5 py-2.5 font-medium">Stok</th>
+                <th class="px-5 py-2.5 font-medium">Beli</th>
+                <th class="px-5 py-2.5 font-medium">Catatan</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+            {% for d in rencana.details %}
+            <tr class="{{ 'bg-red-50/40 dark:bg-red-900/10' if d.beli else '' }}">
+                <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ d.nama_buah }}</td>
+                <td class="px-5 py-3 text-gray-600 dark:text-gray-300">{{ jumlah(d.kebutuhan, d.satuan) }}</td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ jumlah(d.stok, d.satuan) }}</td>
+                <td class="px-5 py-3">
+                    {% if d.kebutuhan is none %}
+                        <span class="text-xs text-amber-600 dark:text-amber-300">⚠ Atur konversi dulu</span>
+                    {% elif d.beli %}
+                        <span class="font-semibold text-red-500 dark:text-red-400">{{ jumlah(d.beli, d.satuan) }}</span>
+                    {% else %}
+                        <span class="text-xs text-brand-green dark:text-green-300">✓ Cukup</span>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">{{ d.catatan or "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% if peringatan %}
+<div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-2xl p-5 mb-4 text-sm text-amber-700 dark:text-amber-300 space-y-1">
+    <p class="font-semibold">Perlu diperhatikan</p>
+    {% for p in peringatan %}<p>⚠ {{ p }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% if rincian_produk %}
+<details class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+    <summary class="text-sm font-semibold text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+        Dari mana angka ini? (tebakan jus yang laku)
+    </summary>
+    <p class="text-xs text-gray-400 dark:text-gray-500 mt-3 mb-3">
+        Sistem menebak jumlah cup tiap jus yang akan laku selama periode ini dari pola penjualan sebelumnya.
+        Kebutuhan buah = tebakan cup &times; takaran resep, dijumlah untuk semua jus yang memakai buah itu.
+        Tebakan bisa meleset, jadi tetap sesuaikan dengan kondisi toko.
+    </p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {% for p in rincian_produk %}
+        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg px-3 py-2 text-sm flex justify-between gap-2">
+            <span class="text-gray-600 dark:text-gray-300 truncate">{{ p.nama_jus }}</span>
+            <span class="font-semibold text-gray-700 dark:text-gray-100 shrink-0">± {{ p.total_cup|round|int }} cup</span>
+        </div>
+        {% endfor %}
+    </div>
+</details>
+{% endif %}
+{% endblock %}

@@ -1,7 +1,9 @@
 """
 Blueprint: Prediction
 ========================
-Alur: Admin/Owner pilih Produk + Bulan + Tahun -> sistem menghasilkan
+Khusus Admin. Pemilik (owner) memakai halaman Rencana Belanja.
+
+Alur: Admin pilih Produk + Bulan + Tahun -> sistem menghasilkan
 fitur untuk setiap hari BUKA di bulan tsb -> model Random Forest yang aktif
 memprediksi tiap hari -> dijumlahkan jadi total prediksi 1 bulan.
 """
@@ -9,7 +11,6 @@ memprediksi tiap hari -> dijumlahkan jadi total prediksi 1 bulan.
 import calendar
 from datetime import date
 
-import pandas as pd
 from flask import Blueprint, render_template, redirect, url_for, flash
 from flask_login import login_required
 
@@ -17,6 +18,8 @@ from app.extensions import db
 from app.models import Product, ModelTraining, Prediction
 from app.prediction.forms import PredictionForm
 from app.machine_learning.train import muat_model
+from app.machine_learning.predict import hari_buka, prediksi_harian
+from app.auth.decorators import role_required
 from app.services.material_service import hitung_kebutuhan_bahan_baku
 
 prediction_bp = Blueprint("prediction", __name__)
@@ -26,42 +29,16 @@ NAMA_BULAN = [
     "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ]
 
-# Hari tutup rutin Local Juice (0 = Senin ... 5 = Sabtu, 6 = Minggu).
-# Hari ini tidak ikut diprediksi, karena tidak ada penjualan sama sekali.
-HARI_TUTUP = {5}
 
-
-def _bangun_fitur_harian(product_id, bulan, tahun, feature_columns):
-    """Bangun 1 baris fitur untuk setiap hari buka dalam bulan tsb, sesuai skema fitur model."""
+def _tanggal_buka_dalam_bulan(bulan, tahun):
+    """Semua tanggal buka (selain HARI_TUTUP) dalam bulan tsb."""
     jumlah_hari = calendar.monthrange(tahun, bulan)[1]
-    baris = []
-
-    for hari in range(1, jumlah_hari + 1):
-        tgl = date(tahun, bulan, hari)
-        if tgl.weekday() in HARI_TUTUP:
-            continue
-        row = {
-            "hari": tgl.day,
-            "bulan": tgl.month,
-            "tahun": tgl.year,
-            "minggu_ke": int(pd.Timestamp(tgl).isocalendar().week),
-            "hari_dalam_minggu": tgl.weekday(),
-        }
-        for kolom in feature_columns:
-            if kolom.startswith("produk_"):
-                row[kolom] = 0
-
-        kolom_produk_ini = f"produk_{product_id}"
-        if kolom_produk_ini in row:
-            row[kolom_produk_ini] = 1
-
-        baris.append(row)
-
-    return pd.DataFrame(baris)
+    return [d for d in (date(tahun, bulan, h) for h in range(1, jumlah_hari + 1)) if hari_buka(d)]
 
 
 @prediction_bp.route("/", methods=["GET", "POST"])
 @login_required
+@role_required("admin")
 def index():
     model_aktif = ModelTraining.query.filter_by(is_active=True).first()
 
@@ -88,11 +65,8 @@ def index():
             )
             return redirect(url_for("prediction.index"))
 
-        df_fitur = _bangun_fitur_harian(form.product_id.data, form.bulan.data, form.tahun.data, feature_columns)
-        X = df_fitur[feature_columns]
-
-        prediksi_harian = model.predict(X)
-        total_prediksi = float(prediksi_harian.sum())
+        daftar_tanggal = _tanggal_buka_dalam_bulan(form.bulan.data, form.tahun.data)
+        total_prediksi = sum(prediksi_harian(model, feature_columns, form.product_id.data, daftar_tanggal))
 
         prediksi_baru = Prediction(
             product_id=form.product_id.data,
@@ -119,6 +93,7 @@ def index():
 
 @prediction_bp.route("/<int:prediction_id>")
 @login_required
+@role_required("admin")
 def detail(prediction_id):
     """Detail 1 hasil prediksi: total penjualan + kebutuhan bahan baku otomatis dari resep."""
     prediksi = Prediction.query.get_or_404(prediction_id)
