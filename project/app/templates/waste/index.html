@@ -1,34 +1,84 @@
 {% extends "layout_app.html" %}
-{% block title %}Waste - Prediksi Bahan Baku Jus{% endblock %}
-{% block page_title %}Waste Bahan Baku{% endblock %}
+{% from "rencana/_macros.html" import jumlah %}
+{% block title %}Buah Dibuang - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Buah Dibuang{% endblock %}
 
 {% block page_content %}
-<div class="flex items-center justify-between mb-4">
-    <p class="text-sm text-gray-400 dark:text-gray-500">Total {{ total }} data waste tercatat.</p>
+<div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+    <p class="text-sm text-gray-500 dark:text-gray-400">Catat setiap kali ada buah busuk yang dibuang. Stok otomatis berkurang.</p>
     <a href="{{ url_for('waste.tambah') }}"
        class="bg-brand-green hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
-        + Catat Waste
+        + Catat Buah Dibuang
     </a>
 </div>
 
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-4">
-    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Waste (%) per Bulan</p>
-    <canvas id="chartWaste" height="90"></canvas>
-    {% if not chart.labels %}
-    <p class="text-xs text-gray-400 dark:text-gray-500 mt-3">Belum ada data waste untuk ditampilkan grafiknya.</p>
-    {% endif %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Persentase Buah Terbuang per Bulan</p>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">Makin rendah makin bagus.</p>
+        {% if chart.labels %}
+        <canvas id="chartWaste" height="160"></canvas>
+        {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-500">Belum ada catatan buah dibuang.</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        {% if dipilih %}
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <p class="text-sm font-semibold text-gray-600 dark:text-gray-300">Rincian {{ dipilih.label }}</p>
+            {% if bulanan|length > 1 %}
+            <form method="GET">
+                <select name="bulan" onchange="this.form.submit()"
+                        class="text-xs px-2 py-1 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                    {% for r in bulanan|reverse %}
+                    {% set kode = "%d-%02d"|format(r.tahun, r.bulan) %}
+                    <option value="{{ kode }}" {{ 'selected' if r is sameas dipilih }}>{{ r.label }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
+        </div>
+        <table class="w-full text-sm">
+            <thead class="text-gray-400 dark:text-gray-500 text-left text-xs">
+                <tr>
+                    <th class="py-1.5 font-medium">Buah</th>
+                    <th class="py-1.5 font-medium">Terpakai</th>
+                    <th class="py-1.5 font-medium">Dibuang</th>
+                    <th class="py-1.5 font-medium text-right">Terbuang</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                {% for b in dipilih.baris %}
+                <tr>
+                    <td class="py-1.5 text-gray-700 dark:text-gray-100">{{ b.nama_buah }}</td>
+                    <td class="py-1.5 text-gray-500 dark:text-gray-400">{{ jumlah(b.terpakai, b.satuan) }}</td>
+                    <td class="py-1.5 text-gray-500 dark:text-gray-400">{{ jumlah(b.dibuang, b.satuan) }}</td>
+                    <td class="py-1.5 text-right">
+                        <span class="text-xs px-2 py-0.5 rounded-full {{ 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400' if b.persen > 15 else 'bg-green-50 dark:bg-green-900/30 text-brand-green dark:text-green-300' }}">{{ b.persen|angka(1) }}%</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-3">
+            Terpakai dihitung otomatis dari penjualan &times; resep. Terbuang = dibuang &divide; (dibuang + terpakai).
+            Rata-rata semua buah bulan ini: <strong>{{ dipilih.rata_rata|angka(1) }}%</strong>.
+        </p>
+        {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-500">Rincian per buah akan muncul setelah ada catatan buah dibuang.</p>
+        {% endif %}
+    </div>
 </div>
 
 <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-x-auto">
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 p-5 pb-3">Catatan Terakhir</p>
     <table class="w-full text-sm">
         <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 text-left">
             <tr>
                 <th class="px-5 py-3 font-medium">Tanggal</th>
-                <th class="px-5 py-3 font-medium">Bahan Baku</th>
-                <th class="px-5 py-3 font-medium">Sisa</th>
-                <th class="px-5 py-3 font-medium">Busuk</th>
-                <th class="px-5 py-3 font-medium">Terpakai</th>
-                <th class="px-5 py-3 font-medium">Waste %</th>
+                <th class="px-5 py-3 font-medium">Buah</th>
+                <th class="px-5 py-3 font-medium">Dibuang</th>
                 <th class="px-5 py-3 font-medium text-right">Aksi</th>
             </tr>
         </thead>
@@ -37,25 +87,18 @@
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
                 <td class="px-5 py-3 text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ item.tanggal.strftime("%d-%m-%Y") }}</td>
                 <td class="px-5 py-3 font-medium text-gray-700 dark:text-gray-100">{{ item.raw_material.nama_buah }}</td>
-                <td class="px-5 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.sisa_buah }} {{ item.raw_material.satuan }}</td>
-                <td class="px-5 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.buah_busuk }} {{ item.raw_material.satuan }}</td>
-                <td class="px-5 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.buah_terpakai }} {{ item.raw_material.satuan }}</td>
-                <td class="px-5 py-3">
-                    <span class="text-xs px-2 py-1 rounded-full {{ 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400' if item.waste_percentage and item.waste_percentage > 15 else 'bg-green-50 dark:bg-green-900/30 text-brand-green dark:text-green-300' }}">
-                        {{ item.waste_percentage }}%
-                    </span>
-                </td>
+                <td class="px-5 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.buah_busuk|angka(2) }} {{ item.raw_material.satuan|label_satuan }}</td>
                 <td class="px-5 py-3 text-right space-x-2 whitespace-nowrap">
                     <a href="{{ url_for('waste.edit', id=item.id) }}" class="text-blue-500 hover:underline text-xs">Edit</a>
                     <form method="POST" action="{{ url_for('waste.hapus', id=item.id) }}" class="inline"
-                          onsubmit="return confirmDelete(this, 'Hapus data waste ini?');">
+                          onsubmit="return confirmDelete(this, 'Hapus catatan ini?{{ ' Stok akan dikembalikan.' if item.stok_terpotong }}');">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="text-red-500 dark:text-red-400 hover:underline text-xs">Hapus</button>
                     </form>
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="7" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada data waste.</td></tr>
+            <tr><td colspan="4" class="px-5 py-8 text-center text-gray-400 dark:text-gray-500 text-sm">Belum ada catatan buah dibuang.</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -71,7 +114,7 @@
         data: {
             labels: {{ chart.labels | tojson }},
             datasets: [{
-                label: 'Waste (%)',
+                label: 'Terbuang (%)',
                 data: {{ chart.data | tojson }},
                 borderColor: '#ef4444',
                 backgroundColor: 'rgba(239,68,68,0.1)',
@@ -79,7 +122,7 @@
                 fill: true,
             }]
         },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
 </script>
 {% endif %}

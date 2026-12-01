@@ -3,7 +3,14 @@ from app.extensions import db
 
 
 class Waste(db.Model):
-    """Tabel waste - pencatatan sisa/busuk/terpakai bahan baku untuk hitung persentase waste."""
+    """
+    Tabel waste - catatan buah yang dibuang (busuk/tidak layak).
+
+    Pemilik cukup mengisi jumlah dibuang (kolom buah_busuk, satuan stok). buah_terpakai diisi
+    otomatis dari penjualan x resep pada tanggal itu (lihat waste_service). Persentase waste
+    bulanan dihitung di waste_service dari total dibuang dan total terpakai sebulan.
+    Kolom sisa_buah tidak dipakai lagi (dibiarkan untuk data lama).
+    """
     __tablename__ = "waste"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -14,6 +21,9 @@ class Waste(db.Model):
     buah_busuk = db.Column(db.Numeric(12, 2), nullable=False, default=0)
     buah_terpakai = db.Column(db.Numeric(12, 2), nullable=False, default=0)
     waste_percentage = db.Column(db.Numeric(6, 2), nullable=True)  # dihitung otomatis
+    # True kalau catatan ini sudah mengurangi stok bahan. Data lama = False, jadi mengubah atau
+    # menghapusnya tidak boleh mengubah stok.
+    stok_terpotong = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

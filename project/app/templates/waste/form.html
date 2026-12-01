@@ -4,39 +4,34 @@
 
 {% block page_content %}
 <div class="max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">
+        Ada buah yang busuk atau tidak layak dan harus dibuang? Catat di sini.
+        Stok buahnya otomatis berkurang.
+    </p>
     <form method="POST">
         {{ form.hidden_tag() }}
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.raw_material_id.label.text }}</label>
-            {{ form.raw_material_id(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
+            {{ form.raw_material_id(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100") }}
         </div>
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.tanggal.label.text }}</label>
-            {{ form.tanggal(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", type="date") }}
+            {{ form.tanggal(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100", type="date") }}
             {% for error in form.tanggal.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
         </div>
 
-        <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.sisa_buah.label.text }}</label>
-            {{ form.sisa_buah(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="0") }}
-            {% for error in form.sisa_buah.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
-        </div>
-
-        <div class="mb-4">
+        <div class="mb-2">
             <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.buah_busuk.label.text }}</label>
-            {{ form.buah_busuk(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="0") }}
+            {{ form.buah_busuk(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400", placeholder="contoh: 0,5", inputmode="decimal") }}
             {% for error in form.buah_busuk.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
         </div>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-5">Isi dengan satuan yang tertulis di samping nama buah, misalnya Kg atau Buah.</p>
 
-        <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.buah_terpakai.label.text }}</label>
-            {{ form.buah_terpakai(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400", placeholder="0") }}
-            {% for error in form.buah_terpakai.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
-        </div>
-
-        <p class="text-xs text-gray-400 dark:text-gray-500 mb-4">Waste % dihitung otomatis: buah busuk &divide; (buah busuk + buah terpakai) &times; 100</p>
+        {% if item is defined and not item.stok_terpotong %}
+        <p class="text-xs text-amber-600 dark:text-amber-300 mb-4">Catatan ini dibuat sebelum fitur pengurangan stok ada, jadi mengubahnya tidak mengubah stok.</p>
+        {% endif %}
 
         <div class="flex gap-3">
             {{ form.submit(class_="flex-1 bg-brand-green hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer") }}

@@ -26,7 +26,7 @@
                     <tr>
                         <th class="px-5 py-2.5 font-medium">Dibuat</th>
                         <th class="px-5 py-2.5 font-medium">Untuk Tanggal</th>
-                        <th class="px-5 py-2.5 font-medium">Buah Dibeli</th>
+                        <th class="px-5 py-2.5 font-medium">Status</th>
                         <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -38,8 +38,12 @@
                             {{ format_tanggal(r.tanggal_mulai) }} &ndash; {{ format_tanggal(r.tanggal_selesai) }}
                             <span class="text-xs text-gray-400 dark:text-gray-500">({{ r.periode_hari }} hari)</span>
                         </td>
-                        <td class="px-5 py-2.5 text-gray-500 dark:text-gray-400">
-                            {{ r.details|selectattr("beli")|list|length }} dari {{ r.details|length }} buah
+                        <td class="px-5 py-2.5">
+                            {% if r.dibeli_pada %}
+                            <span class="text-xs bg-green-50 dark:bg-green-900/30 text-brand-green dark:text-green-300 px-2 py-1 rounded-full">✓ Sudah dibeli</span>
+                            {% else %}
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ r.details|selectattr("beli")|list|length }} buah perlu dibeli</span>
+                            {% endif %}
                         </td>
                         <td class="px-5 py-2.5 text-right">
                             <a href="{{ url_for('rencana.detail', rencana_id=r.id) }}" class="text-blue-500 hover:underline text-xs">Lihat</a>

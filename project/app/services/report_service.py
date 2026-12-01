@@ -1,8 +1,8 @@
 """
 Report Service
 =================
-Generate laporan PDF lengkap: Data Penjualan, Prediksi, Evaluasi Model,
-Rekomendasi Pembelian, dan Waste - digabung jadi 1 file.
+Generate laporan PDF lengkap: Data Penjualan, Rencana Belanja Terakhir, Evaluasi Model,
+Stok Menipis, dan Buah Terbuang per Bulan - digabung jadi 1 file.
 
 CATATAN: sengaja TIDAK memakai karakter unicode seperti '\u00b2' (superscript 2)
 di dalam PDF, karena font bawaan ReportLab tidak punya glyph untuk karakter
@@ -21,7 +21,10 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from sqlalchemy import func
 
 from app.extensions import db
-from app.models import Sale, Product, Prediction, ModelTraining, RawMaterial, Waste
+from app.models import Sale, Product, ModelTraining, RawMaterial, RencanaBelanja
+from app.services import waste_service
+from app.services.satuan_service import format_angka, label_satuan
+from app.services.rencana_belanja_service import format_tanggal
 
 NAMA_BULAN = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
@@ -91,25 +94,33 @@ def generate_laporan_pdf():
 
     story.append(Spacer(1, 12))
 
-    # ---- 2. Prediksi ----
-    story.append(Paragraph("2. Riwayat Prediksi Terbaru", heading_style))
+    # ---- 2. Rencana Belanja Terakhir ----
+    story.append(Paragraph("2. Rencana Belanja Terakhir", heading_style))
 
-    prediksi_list = Prediction.query.order_by(Prediction.created_at.desc()).limit(10).all()
-
-    if prediksi_list:
-        data_tabel = [["Tanggal Dibuat", "Produk", "Periode", "Hasil Prediksi"]]
-        for p in prediksi_list:
+    rencana = RencanaBelanja.query.order_by(RencanaBelanja.dibuat_pada.desc()).first()
+    if rencana:
+        status = (f"sudah dibeli {rencana.dibeli_pada.strftime('%d-%m-%Y')}" if rencana.dibeli_pada
+                  else "belum ditandai dibeli")
+        story.append(Paragraph(
+            f"Untuk {format_tanggal(rencana.tanggal_mulai)} s/d {format_tanggal(rencana.tanggal_selesai)} "
+            f"({rencana.jumlah_hari_buka} hari buka), dibuat {rencana.dibuat_pada.strftime('%d-%m-%Y %H:%M')}, {status}.",
+            styles["Normal"]))
+        story.append(Spacer(1, 6))
+        data_tabel = [["Buah", "Butuh", "Stok", "Beli", "Dibeli"]]
+        for d in rencana.details:
+            satuan = label_satuan(d.satuan)
             data_tabel.append([
-                p.created_at.strftime("%d-%m-%Y"),
-                p.product.nama_jus,
-                f"{NAMA_BULAN[p.bulan]} {p.tahun}",
-                f"{float(p.hasil_prediksi):.0f} cup",
+                d.nama_buah,
+                f"{format_angka(d.kebutuhan, 2)} {satuan}" if d.kebutuhan is not None else "konversi belum diatur",
+                f"{format_angka(d.stok, 2)} {satuan}",
+                f"{format_angka(d.beli, 2)} {satuan}" if d.beli is not None else "-",
+                f"{format_angka(d.jumlah_dibeli, 2)} {satuan}" if d.jumlah_dibeli is not None else "-",
             ])
-        tabel = Table(data_tabel, colWidths=[3.5 * cm, 4 * cm, 3 * cm, 6.2 * cm])
+        tabel = Table(data_tabel, colWidths=[4 * cm, 3.5 * cm, 3 * cm, 3 * cm, 3.2 * cm])
         tabel.setStyle(_tabel_style())
         story.append(tabel)
     else:
-        story.append(Paragraph("Belum ada data prediksi.", styles["Normal"]))
+        story.append(Paragraph("Belum ada rencana belanja.", styles["Normal"]))
 
     story.append(Spacer(1, 12))
 
@@ -151,8 +162,8 @@ def generate_laporan_pdf():
 
     story.append(Spacer(1, 12))
 
-    # ---- 4. Rekomendasi Pembelian (bahan baku dengan stok di bawah minimal) ----
-    story.append(Paragraph("4. Rekomendasi Pembelian (Stok Menipis)", heading_style))
+    # ---- 4. Stok Menipis (bahan baku dengan stok di bawah minimal) ----
+    story.append(Paragraph("4. Stok Menipis (di bawah minimal stok)", heading_style))
 
     bahan_menipis = RawMaterial.query.filter(RawMaterial.stok_saat_ini < RawMaterial.minimal_stok).all()
     if bahan_menipis:
@@ -173,30 +184,36 @@ def generate_laporan_pdf():
 
     story.append(Spacer(1, 12))
 
-    # ---- 5. Waste ----
-    story.append(Paragraph("5. Data Waste Terbaru", heading_style))
+    # ---- 5. Buah Terbuang per Bulan ----
+    story.append(Paragraph("5. Buah Terbuang per Bulan", heading_style))
 
-    waste_list = Waste.query.order_by(Waste.tanggal.desc()).limit(10).all()
-    if waste_list:
-        data_tabel = [["Tanggal", "Bahan Baku", "Busuk", "Terpakai", "Waste %"]]
-        for w in waste_list:
-            data_tabel.append([
-                w.tanggal.strftime("%d-%m-%Y"),
-                w.raw_material.nama_buah,
-                str(w.buah_busuk),
-                str(w.buah_terpakai),
-                f"{w.waste_percentage}%" if w.waste_percentage is not None else "-",
-            ])
-        tabel = Table(data_tabel, colWidths=[3 * cm, 4 * cm, 3 * cm, 3 * cm, 3.7 * cm])
+    bulanan = waste_service.ringkasan_bulanan(limit_bulan=6)
+    if bulanan:
+        story.append(Paragraph(
+            "Terbuang = buah dibuang / (dibuang + terpakai) x 100. Terpakai dihitung dari penjualan x resep. "
+            "Angka bulanan = rata-rata semua buah yang dipakai atau dibuang pada bulan itu.",
+            styles["Normal"]))
+        story.append(Spacer(1, 6))
+        data_tabel = [["Bulan", "Rata-rata Terbuang"]]
+        for r in bulanan:
+            data_tabel.append([r["label"], f"{format_angka(r['rata_rata'], 1)}%"])
+        tabel = Table(data_tabel, colWidths=[8 * cm, 8.7 * cm])
         tabel.setStyle(_tabel_style())
         story.append(tabel)
 
-        rata_rata = db.session.query(func.avg(Waste.waste_percentage)).scalar()
-        if rata_rata is not None:
-            story.append(Spacer(1, 6))
-            story.append(Paragraph(f"Rata-rata waste keseluruhan: {float(rata_rata):.2f}%", styles["Normal"]))
+        terakhir = bulanan[-1]
+        story.append(Spacer(1, 10))
+        story.append(Paragraph(f"Rincian {terakhir['label']}", styles["Heading4"]))
+        data_tabel = [["Buah", "Terpakai", "Dibuang", "Terbuang"]]
+        for b in terakhir["baris"]:
+            satuan = label_satuan(b["satuan"])
+            data_tabel.append([b["nama_buah"], f"{format_angka(b['terpakai'], 2)} {satuan}",
+                               f"{format_angka(b['dibuang'], 2)} {satuan}", f"{format_angka(b['persen'], 1)}%"])
+        tabel = Table(data_tabel, colWidths=[4.5 * cm, 4.5 * cm, 4.5 * cm, 3.2 * cm])
+        tabel.setStyle(_tabel_style())
+        story.append(tabel)
     else:
-        story.append(Paragraph("Belum ada data waste.", styles["Normal"]))
+        story.append(Paragraph("Belum ada catatan buah dibuang.", styles["Normal"]))
 
     doc.build(story)
     buffer.seek(0)

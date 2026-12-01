@@ -1,8 +1,49 @@
 {% extends "layout_app.html" %}
-{% block title %}Dashboard - Prediksi Bahan Baku Jus{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% block title %}Beranda - Prediksi Bahan Baku Jus{% endblock %}
+{% block page_title %}Beranda{% endblock %}
 
 {% block page_content %}
+{% from "rencana/_macros.html" import jumlah %}
+
+<!-- Yang perlu dilakukan hari ini -->
+<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-6">
+    <p class="font-display text-lg font-semibold text-gray-800 dark:text-white mb-4">Yang perlu dilakukan hari ini</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+        <div class="rounded-xl p-4 {{ 'bg-green-50 dark:bg-green-900/20' if status.penjualan_tercatat else 'bg-amber-50 dark:bg-amber-900/20' }}">
+            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">① Catat penjualan</p>
+            {% if status.penjualan_tercatat %}
+            <p class="text-sm text-brand-green dark:text-green-300">✓ Penjualan {{ format_tanggal(status.tgl_penjualan) }} sudah dicatat.</p>
+            {% else %}
+            <p class="text-sm text-amber-700 dark:text-amber-300">Penjualan {{ format_tanggal(status.tgl_penjualan) }} belum dicatat.</p>
+            {% endif %}
+            <a href="{{ url_for('master.penjualan_list') }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Buka Catat Penjualan &rarr;</a>
+        </div>
+
+        <div class="rounded-xl p-4 {{ 'bg-green-50 dark:bg-green-900/20' if status.status_rencana == 'aman' else 'bg-amber-50 dark:bg-amber-900/20' }}">
+            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">② Belanja buah</p>
+            {% if status.status_rencana == 'buat' %}
+            <p class="text-sm text-amber-700 dark:text-amber-300">Waktunya bikin rencana belanja untuk besok.</p>
+            <a href="{{ url_for('rencana.index') }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Buat Rencana Belanja &rarr;</a>
+            {% elif status.status_rencana == 'tandai' %}
+            <p class="text-sm text-amber-700 dark:text-amber-300">Sudah belanja? Tandai "Sudah Dibeli" supaya stok bertambah.</p>
+            <a href="{{ url_for('rencana.detail', rencana_id=status.rencana.id) }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Buka rencana belanja &rarr;</a>
+            {% else %}
+            <p class="text-sm text-brand-green dark:text-green-300">✓ Stok sudah direncanakan. Belanja berikutnya untuk {{ format_tanggal(status.dibutuhkan_lagi) }}.</p>
+            <a href="{{ url_for('rencana.detail', rencana_id=status.rencana.id) }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Lihat rencana terakhir &rarr;</a>
+            {% endif %}
+        </div>
+
+        <div class="rounded-xl p-4 bg-gray-50 dark:bg-gray-900">
+            <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">③ Buah dibuang</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">Ada buah busuk? Catat supaya stok tetap benar.</p>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
+                {% if status.waste_terakhir %}Terakhir dicatat {{ format_tanggal(status.waste_terakhir) }}.{% else %}Belum pernah dicatat.{% endif %}
+            </p>
+            <a href="{{ url_for('waste.tambah') }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Catat Buah Dibuang &rarr;</a>
+        </div>
+    </div>
+</div>
 
 <!-- Kartu Statistik -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -25,9 +66,9 @@
         <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
     </div>
     <div class="relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-        <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">🔮</div>
-        <p class="text-xs text-gray-400 dark:text-gray-500">Total Prediksi</p>
-        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_prediksi }}</p>
+        <div class="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center text-lg mb-3">🛒</div>
+        <p class="text-xs text-gray-400 dark:text-gray-500">Rencana Belanja Dibuat</p>
+        <p class="font-display text-3xl font-semibold text-gray-800 dark:text-white mt-0.5">{{ stats.total_rencana }}</p>
         <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-orange"></div>
     </div>
 </div>
@@ -39,21 +80,44 @@
         <canvas id="chartPenjualan" height="220"></canvas>
     </div>
     <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Prediksi (per bulan)</p>
-        <canvas id="chartPrediksi" height="220"></canvas>
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Belanja Terakhir</p>
+        {% set r = status.rencana %}
+        {% if r %}
+        <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">
+            Untuk {{ format_tanggal(r.tanggal_mulai) }} &ndash; {{ format_tanggal(r.tanggal_selesai) }}
+            &middot; {{ "✓ sudah dibeli" if r.dibeli_pada else "belum ditandai dibeli" }}
+        </p>
+        {% set dibeli = r.details|selectattr("beli")|list %}
+        {% if dibeli %}
+        <ul class="divide-y divide-gray-50 dark:divide-gray-700 text-sm">
+            {% for d in dibeli %}
+            <li class="flex justify-between py-1.5">
+                <span class="text-gray-700 dark:text-gray-200">{{ d.nama_buah }}</span>
+                <span class="font-semibold text-gray-700 dark:text-gray-100">{{ jumlah(d.jumlah_dibeli if r.dibeli_pada else d.beli, d.satuan) }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-sm text-brand-green dark:text-green-300">Stok semua buah cukup, tidak ada yang perlu dibeli.</p>
+        {% endif %}
+        <a href="{{ url_for('rencana.detail', rencana_id=r.id) }}" class="text-xs text-blue-500 hover:underline mt-3 inline-block">Lihat rincian &rarr;</a>
+        {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-500 mt-2">Belum ada rencana belanja.
+            <a href="{{ url_for('rencana.index') }}" class="text-blue-500 hover:underline">Buat sekarang &rarr;</a></p>
+        {% endif %}
     </div>
 </div>
 
 <!-- Grafik Waste -->
 <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">Grafik Waste (%) per bulan</p>
+    <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Persentase Buah Terbuang per Bulan</p>
+    <p class="text-xs text-gray-400 dark:text-gray-500 mb-3">Makin rendah makin bagus. Rinciannya ada di menu Buah Dibuang.</p>
     <canvas id="chartWaste" height="200"></canvas>
 </div>
 
 {% if stats.total_penjualan == 0 %}
 <p class="text-xs text-gray-400 dark:text-gray-500 mt-4">
-    * Grafik masih kosong karena belum ada data penjualan/prediksi/waste.
-    Akan otomatis terisi setelah Tahap 7 (CRUD Master Data) dan Tahap 8 (Import Dataset).
+    * Grafik masih kosong karena belum ada data penjualan atau buah dibuang.
 </p>
 {% endif %}
 {% endblock %}
@@ -83,25 +147,12 @@
         options: commonOptions
     });
 
-    new Chart(document.getElementById('chartPrediksi'), {
-        type: 'bar',
-        data: {
-            labels: {{ prediction_chart.labels | tojson }},
-            datasets: [{
-                label: 'Hasil Prediksi',
-                data: {{ prediction_chart.data | tojson }},
-                backgroundColor: '#f97316',
-            }]
-        },
-        options: commonOptions
-    });
-
     new Chart(document.getElementById('chartWaste'), {
         type: 'line',
         data: {
             labels: {{ waste_chart.labels | tojson }},
             datasets: [{
-                label: 'Waste (%)',
+                label: 'Terbuang (%)',
                 data: {{ waste_chart.data | tojson }},
                 borderColor: '#ef4444',
                 backgroundColor: 'rgba(239,68,68,0.1)',

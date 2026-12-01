@@ -36,89 +36,64 @@
             <a href="{{ url_for('dashboard.index') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
                {{ 'bg-white/15 text-white' if request.endpoint == 'dashboard.index' else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>📊</span> Dashboard
+                <span>🏠</span> Beranda
             </a>
 
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Tiap Hari</p>
+            <a href="{{ url_for('master.penjualan_list') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.penjualan') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>💰</span> Catat Penjualan
+            </a>
             <a href="{{ url_for('rencana.index') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
                {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('rencana.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
                 <span>🛒</span> Rencana Belanja
             </a>
+            <a href="{{ url_for('waste.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('waste.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🗑️</span> Buah Dibuang
+            </a>
 
-            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Master Data</p>
-
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Atur Sekali di Awal</p>
             <a href="{{ url_for('master.produk_list') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
                {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.produk') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
                 <span>🧃</span> Produk Jus
             </a>
-
             <a href="{{ url_for('master.bahan_list') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
                {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.bahan') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>🍓</span> Bahan Baku
+                <span>🍓</span> Bahan Baku &amp; Stok
             </a>
-
             <a href="{{ url_for('master.resep_list') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
                {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.resep') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>📋</span> Resep Produk
+                <span>📋</span> Resep
             </a>
 
-            <a href="{{ url_for('master.penjualan_list') }}"
+            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Sebulan Sekali</p>
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('training.index') }}"
                class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.penjualan') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>💰</span> Data Penjualan
+               {{ 'bg-white/15 text-white' if request.endpoint and (request.endpoint.startswith('training.') or request.endpoint.startswith('prediction.')) else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>🧠</span> Latih Ulang Sistem
+            </a>
+            {% endif %}
+            <a href="{{ url_for('reports.index') }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('reports.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                <span>📄</span> Laporan
             </a>
 
             {% if current_user.role == 'admin' %}
             <a href="{{ url_for('master.user_list') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.user') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>👤</span> User
+               class="flex items-center gap-2 px-3 py-2 mt-4 rounded-lg text-xs transition
+               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('master.user') else 'text-white/50 hover:bg-white/10 hover:text-white/80' }}">
+                <span>👤</span> Akun
             </a>
             {% endif %}
-
-            {% if current_user.role == 'admin' %}
-            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Machine Learning</p>
-
-            <a href="{{ url_for('training.index') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('training.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>🧠</span> Training Model
-            </a>
-
-            <a href="{{ url_for('prediction.index') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('prediction.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>🔮</span> Prediksi Bulanan
-            </a>
-
-            <a href="{{ url_for('training.evaluasi') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint == 'training.evaluasi' else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>📈</span> Evaluasi Model
-            </a>
-            {% endif %}
-
-            <p class="px-3 pt-4 pb-1 text-[11px] uppercase tracking-wide text-white/40 font-semibold">Lainnya</p>
-            <a href="{{ url_for('waste.index') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('waste.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>🗑️</span> Waste
-            </a>
-
-            <a href="{{ url_for('reports.index') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition
-               {{ 'bg-white/15 text-white' if request.endpoint and request.endpoint.startswith('reports.') else 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                <span>📄</span> Laporan PDF
-            </a>
-
-            <a href="{{ url_for('main.progress') }}"
-               class="flex items-center gap-2 px-3 py-2 mt-4 rounded-lg text-xs
-               {{ 'bg-white/15 text-white' if request.endpoint == 'main.progress' else 'text-white/40 hover:bg-white/10 hover:text-white/80' }}">
-                <span>✅</span> Progres Pengerjaan
-            </a>
         </nav>
     </aside>
 

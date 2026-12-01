@@ -1,13 +1,19 @@
+from datetime import date
+
 from flask_wtf import FlaskForm
 from wtforms import SelectField, DecimalField, SubmitField
 from wtforms.fields import DateField
-from wtforms.validators import DataRequired, NumberRange
+from wtforms.validators import DataRequired, InputRequired, NumberRange
 
 
 class WasteForm(FlaskForm):
-    raw_material_id = SelectField("Bahan Baku", coerce=int, validators=[DataRequired()])
-    tanggal = DateField("Tanggal", validators=[DataRequired()], format="%Y-%m-%d")
-    sisa_buah = DecimalField("Sisa Buah", validators=[DataRequired(), NumberRange(min=0)], places=2)
-    buah_busuk = DecimalField("Buah Busuk", validators=[DataRequired(), NumberRange(min=0)], places=2)
-    buah_terpakai = DecimalField("Buah Terpakai", validators=[DataRequired(), NumberRange(min=0)], places=2)
+    """Pemilik cukup isi buah apa, kapan, dan berapa yang dibuang. Sisanya dihitung otomatis."""
+    raw_material_id = SelectField("Buah apa?", coerce=int, validators=[DataRequired()])
+    tanggal = DateField("Tanggal dibuang", validators=[DataRequired()], format="%Y-%m-%d", default=date.today)
+    buah_busuk = DecimalField(
+        "Berapa yang dibuang?",
+        validators=[InputRequired(message="Isi jumlah buah yang dibuang."),
+                    NumberRange(min=0.01, message="Jumlah harus lebih dari 0.")],
+        places=2,
+    )
     submit = SubmitField("Simpan")

@@ -22,6 +22,8 @@ class RencanaBelanja(db.Model):
     rincian_produk = db.Column(db.Text, nullable=True)
     # JSON: daftar teks peringatan (produk tanpa resep, produk belum dikenal model, dst)
     peringatan = db.Column(db.Text, nullable=True)
+    # Diisi saat pemilik menekan "Sudah Dibeli" (stok bertambah sesuai jumlah_dibeli tiap buah)
+    dibeli_pada = db.Column(db.DateTime, nullable=True)
 
     user = db.relationship("User")
     model_training = db.relationship("ModelTraining")
@@ -45,6 +47,7 @@ class RencanaBelanjaDetail(db.Model):
     kebutuhan = db.Column(db.Numeric(14, 4), nullable=True)  # None kalau konversi satuan belum diatur
     stok = db.Column(db.Numeric(14, 4), nullable=False, default=0)
     beli = db.Column(db.Numeric(14, 4), nullable=True)       # max(kebutuhan - stok, 0); None kalau kebutuhan None
+    jumlah_dibeli = db.Column(db.Numeric(14, 4), nullable=True)  # yang benar-benar dibeli (diisi saat "Sudah Dibeli")
 
     dihitung_sampai = db.Column(db.Date, nullable=False)    # dibatasi masa simpan buah
     beli_lagi_tanggal = db.Column(db.Date, nullable=True)   # diisi kalau masa simpan < periode

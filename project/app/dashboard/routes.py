@@ -1,19 +1,18 @@
 """
-Blueprint: Dashboard
-=====================
-Halaman utama setelah login: kartu statistik + grafik penjualan,
-prediksi, dan waste.
+Blueprint: Dashboard (Beranda)
+================================
+Halaman utama setelah login:
+- Kotak "Yang perlu dilakukan hari ini" (catat penjualan, rencana belanja, buah dibuang)
+- Kartu statistik, grafik penjualan, belanja terakhir, dan grafik buah terbuang.
 """
 
 from flask import Blueprint, render_template
 from flask_login import login_required
 
-from app.models import Product, RawMaterial, Sale, Prediction
-from app.services.dashboard_service import (
-    get_sales_chart_data,
-    get_prediction_chart_data,
-    get_waste_chart_data,
-)
+from app.models import Product, RawMaterial, Sale, RencanaBelanja
+from app.services.dashboard_service import get_sales_chart_data, status_hari_ini
+from app.services import waste_service
+from app.services.rencana_belanja_service import format_tanggal
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -25,17 +24,14 @@ def index():
         "total_produk": Product.query.count(),
         "total_bahan_baku": RawMaterial.query.count(),
         "total_penjualan": Sale.query.count(),
-        "total_prediksi": Prediction.query.count(),
+        "total_rencana": RencanaBelanja.query.count(),
     }
-
-    sales_chart = get_sales_chart_data()
-    prediction_chart = get_prediction_chart_data()
-    waste_chart = get_waste_chart_data()
 
     return render_template(
         "dashboard/index.html",
         stats=stats,
-        sales_chart=sales_chart,
-        prediction_chart=prediction_chart,
-        waste_chart=waste_chart,
+        status=status_hari_ini(),
+        sales_chart=get_sales_chart_data(),
+        waste_chart=waste_service.data_grafik(),
+        format_tanggal=format_tanggal,
     )

@@ -1,6 +1,6 @@
 {% extends "layout_app.html" %}
 {% block title %}Training Model - Prediksi Bahan Baku Jus{% endblock %}
-{% block page_title %}Latih Model Prediksi{% endblock %}
+{% block page_title %}Latih Ulang Sistem{% endblock %}
 
 {% block page_content %}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -52,9 +52,14 @@
                 </p>
             </details>
 
-            <a href="{{ url_for('training.evaluasi', model_id=aktif.id) }}" class="text-xs text-blue-500 hover:underline mt-3 inline-block">
-                Lihat grafik evaluasi lengkap &rarr;
-            </a>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 mt-3">
+                <a href="{{ url_for('training.evaluasi', model_id=aktif.id) }}" class="text-xs text-blue-500 hover:underline">
+                    Lihat grafik evaluasi lengkap &rarr;
+                </a>
+                <a href="{{ url_for('prediction.index') }}" class="text-xs text-blue-500 hover:underline">
+                    Lihat prediksi bulanan per produk &rarr;
+                </a>
+            </div>
         </div>
         {% else %}
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 text-sm text-gray-400 dark:text-gray-500">
@@ -99,7 +104,11 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 h-fit">
-        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Latih Ulang Model</p>
+        <p class="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1">Latih Ulang Sistem</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            Lakukan <strong>sebulan sekali</strong>, setelah penjualan bulan itu selesai dicatat, supaya
+            tebakan di Rencana Belanja ikut belajar dari penjualan terbaru. Juga lakukan setelah menambah produk baru.
+        </p>
         <p class="text-xs text-gray-400 dark:text-gray-500 mb-4">
             Sistem akan belajar dari <strong>{{ total_data }}</strong> data penjualan yang sudah tercatat.
             Pada hari buka, produk yang tidak laku otomatis dihitung terjual 0.

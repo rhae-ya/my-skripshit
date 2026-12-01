@@ -1,14 +1,17 @@
 {% extends "layout_app.html" %}
 {% block title %}Prediksi - Prediksi Bahan Baku Jus{% endblock %}
-{% block page_title %}Prediksi Penjualan{% endblock %}
+{% block page_title %}Prediksi Bulanan per Produk{% endblock %}
 
 {% block page_content %}
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+<a href="{{ url_for('training.index') }}" class="text-xs text-gray-400 dark:text-gray-500 hover:underline">&larr; Kembali ke Latih Ulang Sistem</a>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
 
     <div class="lg:col-span-2 space-y-4">
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 text-sm text-gray-400 dark:text-gray-500">
-            Pilih produk, bulan, dan tahun di samping, lalu klik "Prediksi Sekarang". Kamu akan diarahkan
-            ke halaman hasil yang juga langsung menghitung kebutuhan bahan bakunya.
+            Halaman ini untuk melihat tebakan penjualan <strong>satu produk selama satu bulan</strong>
+            (misalnya untuk demo). Untuk belanja sehari-hari, pakai menu <strong>Rencana Belanja</strong>,
+            yang menghitung semua produk sekaligus.
+            Pilih produk, bulan, dan tahun di samping, lalu klik "Prediksi Sekarang".
         </div>
 
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
