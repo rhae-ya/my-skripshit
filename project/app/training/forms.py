@@ -26,6 +26,6 @@ class TrainingForm(FlaskForm):
     min_samples_leaf = IntegerField(
         "min_samples_leaf",
         validators=[DataRequired(), NumberRange(min=1, max=50)],
-        default=1,
+        default=40,  # hasil uji coba: 1 membuat model menghafal data latih, 40 memberi MAE terkecil
     )
     submit = SubmitField("Latih Model Sekarang")
