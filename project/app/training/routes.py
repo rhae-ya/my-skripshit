@@ -2,7 +2,7 @@
 Blueprint: Training
 =====================
 Halaman untuk melatih ulang model Random Forest dengan hyperparameter
-yang bisa diatur langsung dari sini. Khusus role Admin.
+yang bisa diatur langsung dari sini.
 """
 
 import json
@@ -13,7 +13,6 @@ from flask_login import login_required
 
 from app.extensions import db
 from app.models import Sale, ModelTraining, Product
-from app.auth.decorators import role_required
 from app.training.forms import TrainingForm
 from app.machine_learning.train import latih_model_dari_dataframe, simpan_model, DataTidakCukupError
 from app.services.ml_explain_service import interpretasi_model, label_fitur
@@ -25,7 +24,6 @@ MINIMAL_DATA = 30  # minimal baris data supaya training masuk akal
 
 @training_bp.route("/", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
 def index():
     form = TrainingForm()
     riwayat = ModelTraining.query.order_by(ModelTraining.trained_at.desc()).limit(10).all()
@@ -117,7 +115,6 @@ def _baca_evaluasi(model_training):
 @training_bp.route("/evaluasi")
 @training_bp.route("/evaluasi/<int:model_id>")
 @login_required
-@role_required("admin")
 def evaluasi(model_id=None):
     """Halaman evaluasi lengkap: grafik Actual vs Prediction, Scatter Plot, Feature Importance."""
     if model_id:

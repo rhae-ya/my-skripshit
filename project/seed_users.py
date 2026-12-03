@@ -1,7 +1,8 @@
 """
 Seed Data - User
 ==================
-Membuat 5 akun dummy (Admin & Owner) supaya kamu bisa langsung coba login.
+Membuat 5 akun contoh supaya kamu bisa langsung coba login.
+Aplikasi hanya punya satu jenis pengguna (pemilik), jadi semua akun punya akses yang sama.
 
 Jalankan: python seed_users.py
 
@@ -16,11 +17,11 @@ from app.models import User
 app = create_app()
 
 DUMMY_USERS = [
-    {"nama": "Admin Utama", "username": "admin", "password": "admin123", "role": "admin"},
-    {"nama": "Budi Santoso", "username": "budi", "password": "budi123", "role": "admin"},
-    {"nama": "Citra Dewi", "username": "citra", "password": "citra123", "role": "admin"},
-    {"nama": "Owner Utama", "username": "owner", "password": "owner123", "role": "owner"},
-    {"nama": "Dian Pratama", "username": "dian", "password": "dian123", "role": "owner"},
+    {"nama": "Admin Utama", "username": "admin", "password": "admin123"},
+    {"nama": "Budi Santoso", "username": "budi", "password": "budi123"},
+    {"nama": "Citra Dewi", "username": "citra", "password": "citra123"},
+    {"nama": "Owner Utama", "username": "owner", "password": "owner123"},
+    {"nama": "Dian Pratama", "username": "dian", "password": "dian123"},
 ]
 
 with app.app_context():
@@ -30,10 +31,10 @@ with app.app_context():
             print(f"- Lewati, sudah ada: {data['username']}")
             continue
 
-        user = User(nama=data["nama"], username=data["username"], role=data["role"])
+        user = User(nama=data["nama"], username=data["username"])
         user.set_password(data["password"])
         db.session.add(user)
-        print(f"+ Ditambahkan: {data['username']} / {data['password']} ({data['role']})")
+        print(f"+ Ditambahkan: {data['username']} / {data['password']}")
 
     db.session.commit()
     print("\nSelesai! Silakan login dengan salah satu akun di atas.")

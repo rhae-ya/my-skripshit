@@ -34,7 +34,7 @@ def index():
 
     if form.validate_on_submit():
         if not model_aktif:
-            flash("Sistem belum siap menebak penjualan. Minta admin melatih model dulu di menu Training Model.", "error")
+            flash("Sistem belum siap menebak penjualan. Latih model dulu di menu Latih Ulang Sistem.", "error")
             return redirect(url_for("rencana.index"))
 
         model, feature_columns = muat_model(model_aktif.model_path)

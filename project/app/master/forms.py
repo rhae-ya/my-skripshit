@@ -63,5 +63,4 @@ class UserForm(FlaskForm):
     # Optional supaya form yang sama bisa dipakai untuk edit (kosongkan = password tidak berubah).
     # Validasi "wajib diisi saat tambah user baru" dilakukan manual di route.
     password = PasswordField("Password", validators=[Optional(), Length(min=6, message="Minimal 6 karakter")])
-    role = SelectField("Role", choices=[("admin", "Admin"), ("owner", "Owner")], validators=[DataRequired()])
     submit = SubmitField("Simpan")

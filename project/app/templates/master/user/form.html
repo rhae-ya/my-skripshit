@@ -28,12 +28,6 @@
             {% for error in form.password.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
         </div>
 
-        <div class="mb-6">
-            <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ form.role.label.text }}</label>
-            {{ form.role(class_="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-greenlight bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400") }}
-            {% for error in form.role.errors %}<p class="text-xs text-red-500 dark:text-red-400 mt-1">{{ error }}</p>{% endfor %}
-        </div>
-
         <div class="flex gap-3">
             {{ form.submit(class_="flex-1 bg-brand-green hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer") }}
             <a href="{{ url_for('master.user_list') }}" class="flex-1 text-center border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 font-medium py-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/40 transition">Batal</a>

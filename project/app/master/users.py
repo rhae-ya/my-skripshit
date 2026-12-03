@@ -1,8 +1,7 @@
 """
 CRUD: User
 ============
-Khusus bisa diakses oleh role Admin (lihat @role_required("admin")).
-Owner tidak bisa mengelola akun user lain.
+Mengelola akun untuk login. Aplikasi hanya punya satu jenis pengguna (pemilik).
 """
 
 from flask import render_template, redirect, url_for, flash
@@ -12,12 +11,10 @@ from app.master import master_bp
 from app.extensions import db
 from app.models import User
 from app.master.forms import UserForm
-from app.auth.decorators import role_required
 
 
 @master_bp.route("/user")
 @login_required
-@role_required("admin")
 def user_list():
     users = User.query.order_by(User.nama).all()
     return render_template("master/user/list.html", users=users)
@@ -25,7 +22,6 @@ def user_list():
 
 @master_bp.route("/user/tambah", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
 def user_tambah():
     form = UserForm()
 
@@ -35,7 +31,7 @@ def user_tambah():
         elif User.query.filter_by(username=form.username.data).first():
             form.username.errors.append("Username sudah dipakai, pilih yang lain.")
         else:
-            user = User(nama=form.nama.data, username=form.username.data, role=form.role.data)
+            user = User(nama=form.nama.data, username=form.username.data)
             user.set_password(form.password.data)
             db.session.add(user)
             db.session.commit()
@@ -47,7 +43,6 @@ def user_tambah():
 
 @master_bp.route("/user/<int:id>/edit", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
 def user_edit(id):
     user = User.query.get_or_404(id)
     form = UserForm(obj=user)
@@ -61,7 +56,6 @@ def user_edit(id):
         else:
             user.nama = form.nama.data
             user.username = form.username.data
-            user.role = form.role.data
             if form.password.data:  # hanya update password kalau diisi
                 user.set_password(form.password.data)
             db.session.commit()
@@ -73,7 +67,6 @@ def user_edit(id):
 
 @master_bp.route("/user/<int:id>/hapus", methods=["POST"])
 @login_required
-@role_required("admin")
 def user_hapus(id):
     user = User.query.get_or_404(id)
 

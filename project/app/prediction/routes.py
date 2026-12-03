@@ -19,7 +19,6 @@ from app.models import Product, ModelTraining, Prediction
 from app.prediction.forms import PredictionForm
 from app.machine_learning.train import muat_model
 from app.machine_learning.predict import hari_buka, prediksi_harian
-from app.auth.decorators import role_required
 from app.services.material_service import hitung_kebutuhan_bahan_baku
 
 prediction_bp = Blueprint("prediction", __name__)
@@ -38,12 +37,11 @@ def _tanggal_buka_dalam_bulan(bulan, tahun):
 
 @prediction_bp.route("/", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
 def index():
     model_aktif = ModelTraining.query.filter_by(is_active=True).first()
 
     if not model_aktif:
-        flash("Belum ada model yang ditraining. Latih model dulu di menu Training Model.", "error")
+        flash("Belum ada model yang dilatih. Latih model dulu di menu Latih Ulang Sistem.", "error")
         return redirect(url_for("training.index"))
 
     form = PredictionForm()
@@ -60,7 +58,7 @@ def index():
         if kolom_produk_ini not in feature_columns:
             flash(
                 "Produk ini belum ada di data penjualan saat model terakhir ditraining, "
-                "jadi belum bisa diprediksi. Latih ulang model dulu di menu Training Model.",
+                "jadi belum bisa diprediksi. Latih ulang model dulu di menu Latih Ulang Sistem.",
                 "error",
             )
             return redirect(url_for("prediction.index"))
@@ -93,7 +91,6 @@ def index():
 
 @prediction_bp.route("/<int:prediction_id>")
 @login_required
-@role_required("admin")
 def detail(prediction_id):
     """Detail 1 hasil prediksi: total penjualan + kebutuhan bahan baku otomatis dari resep."""
     prediksi = Prediction.query.get_or_404(prediction_id)
