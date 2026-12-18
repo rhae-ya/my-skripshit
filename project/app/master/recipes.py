@@ -9,6 +9,7 @@ many-to-many antara Product <-> RawMaterial, sesuai permintaan rancangan sistem.
 from flask import render_template, redirect, url_for, flash, abort
 from flask_login import login_required
 
+from app.auth.decorators import pemilik_required
 from app.master import master_bp
 from app.extensions import db
 from app.models import Product, RawMaterial, Recipe, RecipeDetail
@@ -21,6 +22,7 @@ from app.services.satuan_service import (
 
 @master_bp.route("/resep")
 @login_required
+@pemilik_required
 def resep_list():
     produk = Product.query.order_by(Product.nama_jus).all()
     return render_template("master/resep/list.html", produk=produk)
@@ -38,6 +40,7 @@ def _get_or_create_recipe(product_id):
 
 @master_bp.route("/resep/<int:product_id>", methods=["GET", "POST"])
 @login_required
+@pemilik_required
 def resep_detail(product_id):
     product = Product.query.get_or_404(product_id)
     recipe = _get_or_create_recipe(product_id)
@@ -96,6 +99,7 @@ def _satuan_bawaan(bahan):
 
 @master_bp.route("/resep/<int:product_id>/detail/<int:detail_id>/ubah", methods=["POST"])
 @login_required
+@pemilik_required
 def resep_detail_ubah(product_id, detail_id):
     detail = RecipeDetail.query.get_or_404(detail_id)
     if detail.recipe.product_id != product_id:
@@ -121,6 +125,7 @@ def resep_detail_ubah(product_id, detail_id):
 
 @master_bp.route("/resep/<int:product_id>/detail/<int:detail_id>/hapus", methods=["POST"])
 @login_required
+@pemilik_required
 def resep_detail_hapus(product_id, detail_id):
     detail = RecipeDetail.query.get_or_404(detail_id)
     nama_bahan = detail.raw_material.nama_buah

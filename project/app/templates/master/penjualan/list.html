@@ -394,7 +394,8 @@
     </div>
 </div>
 
-<!-- ============ Hapus massal: bar aksi saat ada transaksi dipilih ============ -->
+<!-- ============ Hapus massal: bar aksi saat ada transaksi dipilih (khusus Pemilik) ============ -->
+{% if current_user.is_pemilik %}
 <form id="formHapusMassal" method="POST" action="{{ url_for('master.penjualan_hapus_massal') }}" class="hidden">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="ids" id="idsHapusMassal" value="">
@@ -408,6 +409,7 @@
         <button type="button" id="btnHapusPilihan" class="text-sm bg-red-500 hover:bg-red-600 text-white font-semibold px-3 py-1.5 rounded-lg transition">Hapus terpilih</button>
     </div>
 </div>
+{% endif %}
 
 <!-- ============ Loading overlay (import / export) ============ -->
 <div id="loadingOverlay" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" role="status" aria-live="polite">

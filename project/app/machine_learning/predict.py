@@ -2,7 +2,7 @@
 Machine Learning - Prediction
 ===============================
 Helper bersama untuk memprediksi penjualan harian dengan model Random Forest aktif.
-Dipakai oleh halaman Prediksi (per bulan, admin) dan Rencana Belanja (beberapa hari ke depan).
+Dipakai oleh halaman Prediksi (per bulan) dan Rencana Belanja (beberapa hari ke depan).
 """
 
 from datetime import timedelta

@@ -81,7 +81,7 @@ def hitung_rencana_belanja(model, feature_columns, periode_hari, hari_ini=None):
                           f"Isi resepnya di menu Resep Produk kalau produk ini memakai buah.")
     if belum_dikenal:
         peringatan.append(f"Belum dikenal sistem (belum ada penjualannya saat model terakhir dilatih), "
-                          f"jadi buahnya tidak dihitung: {', '.join(belum_dikenal)}. Minta admin melatih ulang model.")
+                          f"jadi buahnya tidak dihitung: {', '.join(belum_dikenal)}. Latih ulang model di menu Latih Ulang Sistem.")
 
     bahan_list = [_hitung_satu_bahan(d["bahan"], d["pemakaian"], mulai, selesai, periode_hari)
                   for d in per_bahan.values()]

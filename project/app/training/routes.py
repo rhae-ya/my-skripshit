@@ -1,19 +1,19 @@
 """
 Blueprint: Training
 =====================
-Halaman untuk melatih ulang model Random Forest dengan hyperparameter
-yang bisa diatur langsung dari sini.
+Halaman untuk melatih ulang model Random Forest. Karyawan dan Pemilik bisa melatih ulang;
+hyperparameter hanya bisa diubah oleh Pemilik, Karyawan selalu memakai PARAMETER_BAWAAN.
 """
 
 import json
 
 import pandas as pd
 from flask import Blueprint, render_template, redirect, url_for, flash, current_app
-from flask_login import login_required
+from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import Sale, ModelTraining, Product
-from app.training.forms import TrainingForm
+from app.training.forms import TrainingForm, PARAMETER_BAWAAN
 from app.machine_learning.train import latih_model_dari_dataframe, simpan_model, DataTidakCukupError
 from app.services.ml_explain_service import interpretasi_model, label_fitur
 
@@ -29,7 +29,11 @@ def index():
     riwayat = ModelTraining.query.order_by(ModelTraining.trained_at.desc()).limit(10).all()
     total_data = Sale.query.count()
 
-    if form.validate_on_submit():
+    # Karyawan tidak mendapat "Pengaturan lanjutan", jadi form-nya tidak membawa parameter:
+    # cukup pastikan tombolnya ditekan (token CSRF sudah diperiksa CSRFProtect untuk semua POST).
+    dikirim = form.validate_on_submit() if current_user.is_pemilik else form.is_submitted()
+
+    if dikirim:
         if total_data < MINIMAL_DATA:
             flash(
                 f"Data penjualan masih terlalu sedikit ({total_data} baris). "
@@ -46,13 +50,18 @@ def index():
             "jumlah_terjual": r.jumlah_terjual,
         } for r in rows])
 
-        params = {
-            "n_estimators": form.n_estimators.data,
-            "max_depth": form.max_depth.data,  # None = tanpa batas
-            "random_state": form.random_state.data,
-            "min_samples_split": form.min_samples_split.data,
-            "min_samples_leaf": form.min_samples_leaf.data,
-        }
+        if current_user.is_pemilik:
+            params = {
+                "n_estimators": form.n_estimators.data,
+                "max_depth": form.max_depth.data,  # None = tanpa batas
+                "random_state": form.random_state.data,
+                "min_samples_split": form.min_samples_split.data,
+                "min_samples_leaf": form.min_samples_leaf.data,
+            }
+        else:
+            # Model baru langsung jadi model aktif, jadi parameter yang ngawur bisa merusak rencana belanja.
+            # Karyawan selalu memakai parameter bawaan, apa pun isi request-nya.
+            params = dict(PARAMETER_BAWAAN)
 
         try:
             model, feature_columns, hasil_evaluasi, actual_vs_pred = latih_model_dari_dataframe(df, params)

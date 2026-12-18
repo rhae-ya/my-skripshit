@@ -4,7 +4,7 @@
 
 {% block page_content %}
 <div class="flex items-center justify-between mb-4">
-    <p class="text-sm text-gray-400 dark:text-gray-500">Kelola akun Admin dan Owner.</p>
+    <p class="text-sm text-gray-400 dark:text-gray-500">Kelola akun Pemilik dan Karyawan.</p>
     <a href="{{ url_for('master.user_tambah') }}"
        class="bg-brand-green hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
         + Tambah User
@@ -17,6 +17,7 @@
             <tr>
                 <th class="px-5 py-3 font-medium">Nama</th>
                 <th class="px-5 py-3 font-medium">Username</th>
+                <th class="px-5 py-3 font-medium">Peran</th>
                 <th class="px-5 py-3 font-medium text-right">Aksi</th>
             </tr>
         </thead>
@@ -28,6 +29,9 @@
                     {% if item.id == current_user.id %}<span class="text-[10px] text-gray-400 dark:text-gray-500">(kamu)</span>{% endif %}
                 </td>
                 <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ item.username }}</td>
+                <td class="px-5 py-3">
+                    <span class="text-xs px-2 py-0.5 rounded-full {{ 'bg-green-50 text-brand-green dark:bg-green-900/30 dark:text-green-300' if item.is_pemilik else 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' }}">{{ item.label_peran }}</span>
+                </td>
                 <td class="px-5 py-3 text-right space-x-2">
                     <a href="{{ url_for('master.user_edit', id=item.id) }}" class="text-blue-500 hover:underline text-xs">Edit</a>
                     {% if item.id != current_user.id %}

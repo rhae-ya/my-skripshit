@@ -14,6 +14,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.auth.decorators import pemilik_required
 from app.master import master_bp
 from app.extensions import db
 from app.models import Sale, Product, ImportHistory
@@ -202,8 +203,12 @@ BATAS_HAPUS_MASSAL = 5000
 
 @master_bp.route("/penjualan/hapus-massal", methods=["POST"])
 @login_required
+@pemilik_required
 def penjualan_hapus_massal():
-    """Hapus banyak data penjualan sekaligus. `ids` = id dipisah koma (satu field agar tidak kena batas jumlah field form)."""
+    """Hapus banyak data penjualan sekaligus (khusus Pemilik, karena data penjualan adalah data latih model).
+
+    `ids` = id dipisah koma (satu field agar tidak kena batas jumlah field form).
+    """
     mentah = request.form.get("ids", "")
     try:
         ids = list({int(x) for x in mentah.split(",") if x.strip()})

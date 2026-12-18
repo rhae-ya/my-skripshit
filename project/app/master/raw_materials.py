@@ -10,6 +10,7 @@ from decimal import Decimal
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required
 
+from app.auth.decorators import pemilik_required
 from app.master import master_bp
 from app.extensions import db
 from app.models import RawMaterial, RecipeDetail
@@ -45,6 +46,7 @@ def _simpan_satuan(item, form):
 
 @master_bp.route("/bahan-baku")
 @login_required
+@pemilik_required
 def bahan_list():
     bahan = RawMaterial.query.order_by(RawMaterial.nama_buah).all()
     return render_template("master/bahan/list.html", bahan=bahan)
@@ -52,6 +54,7 @@ def bahan_list():
 
 @master_bp.route("/bahan-baku/tambah", methods=["GET", "POST"])
 @login_required
+@pemilik_required
 def bahan_tambah():
     form = RawMaterialForm()
     _siapkan_pilihan(form)
@@ -78,6 +81,7 @@ def bahan_tambah():
 
 @master_bp.route("/bahan-baku/<int:id>/edit", methods=["GET", "POST"])
 @login_required
+@pemilik_required
 def bahan_edit(id):
     item = RawMaterial.query.get_or_404(id)
     form = RawMaterialForm(obj=item)
@@ -107,6 +111,7 @@ def bahan_edit(id):
 
 @master_bp.route("/bahan-baku/<int:id>/hapus", methods=["POST"])
 @login_required
+@pemilik_required
 def bahan_hapus(id):
     item = RawMaterial.query.get_or_404(id)
     nama = item.nama_buah

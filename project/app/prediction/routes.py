@@ -1,9 +1,9 @@
 """
 Blueprint: Prediction
 ========================
-Khusus Admin. Pemilik (owner) memakai halaman Rencana Belanja.
+Bisa dibuka Karyawan dan Pemilik.
 
-Alur: Admin pilih Produk + Bulan + Tahun -> sistem menghasilkan
+Alur: pengguna pilih Produk + Bulan + Tahun -> sistem menghasilkan
 fitur untuk setiap hari BUKA di bulan tsb -> model Random Forest yang aktif
 memprediksi tiap hari -> dijumlahkan jadi total prediksi 1 bulan.
 """

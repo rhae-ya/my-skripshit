@@ -120,6 +120,11 @@
 
             {{ form.submit(class_="w-full bg-brand-green hover:bg-brand-green/90 text-white text-sm font-semibold py-3 rounded-xl transition cursor-pointer shadow-lg shadow-brand-green/20") }}
 
+            {% if not current_user.is_pemilik %}
+            <p class="mt-4 text-[11px] text-gray-400 dark:text-gray-500">
+                Model dilatih dengan pengaturan bawaan. Pengaturan lanjutan hanya bisa diubah oleh Pemilik.
+            </p>
+            {% else %}
             <details class="mt-5">
                 <summary class="text-xs text-gray-400 dark:text-gray-500 cursor-pointer select-none hover:text-gray-600 dark:hover:text-gray-300">
                     ⚙️ Pengaturan lanjutan (opsional, lewati saja kalau tidak yakin)
@@ -154,6 +159,7 @@
                     </div>
                 </div>
             </details>
+            {% endif %}
         </form>
     </div>
 </div>

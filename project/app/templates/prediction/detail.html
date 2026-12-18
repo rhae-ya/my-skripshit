@@ -33,9 +33,14 @@
             {% endif %}
         {% else %}
         <p class="text-sm text-gray-400 dark:text-gray-500">
+            {% if current_user.is_pemilik %}
             Produk ini belum punya resep. Tambahkan komposisi bahan baku di menu
             <a href="{{ url_for('master.resep_list') }}" class="text-blue-500 hover:underline">Resep Produk</a>
             supaya kebutuhan bahan bakunya bisa dihitung otomatis.
+            {% else %}
+            Produk ini belum punya resep, jadi kebutuhan bahan bakunya belum bisa dihitung.
+            Minta pemilik melengkapi resepnya di menu Resep.
+            {% endif %}
         </p>
         {% endif %}
     </div>

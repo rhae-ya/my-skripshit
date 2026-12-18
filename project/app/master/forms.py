@@ -3,6 +3,7 @@ from wtforms import StringField, DecimalField, IntegerField, BooleanField, Selec
 from wtforms.fields import DateField
 from wtforms.validators import DataRequired, NumberRange, Length, Optional
 
+from app.models.user import PILIHAN_PERAN, KARYAWAN
 from app.services.satuan_service import SATUAN_CHOICES
 
 
@@ -63,4 +64,6 @@ class UserForm(FlaskForm):
     # Optional supaya form yang sama bisa dipakai untuk edit (kosongkan = password tidak berubah).
     # Validasi "wajib diisi saat tambah user baru" dilakukan manual di route.
     password = PasswordField("Password", validators=[Optional(), Length(min=6, message="Minimal 6 karakter")])
+    role = SelectField("Peran", choices=PILIHAN_PERAN, default=KARYAWAN,
+                       validators=[DataRequired(message="Pilih peran akun")])
     submit = SubmitField("Simpan")

@@ -6,6 +6,7 @@ CRUD: Produk Jus
 from flask import render_template, redirect, url_for, flash
 from flask_login import login_required
 
+from app.auth.decorators import pemilik_required
 from app.master import master_bp
 from app.extensions import db
 from app.models import Product
@@ -15,6 +16,7 @@ from app.services.product_category_service import kelompokkan
 
 @master_bp.route("/produk")
 @login_required
+@pemilik_required
 def produk_list():
     produk = Product.query.all()
     kelompok = kelompokkan(produk)   # per jenis menu, tiap kelompok urut harga termurah -> termahal
@@ -28,6 +30,7 @@ def produk_list():
 
 @master_bp.route("/produk/tambah", methods=["GET", "POST"])
 @login_required
+@pemilik_required
 def produk_tambah():
     form = ProductForm()
 
@@ -47,6 +50,7 @@ def produk_tambah():
 
 @master_bp.route("/produk/<int:id>/edit", methods=["GET", "POST"])
 @login_required
+@pemilik_required
 def produk_edit(id):
     item = Product.query.get_or_404(id)
     form = ProductForm(obj=item)
@@ -64,6 +68,7 @@ def produk_edit(id):
 
 @master_bp.route("/produk/<int:id>/hapus", methods=["POST"])
 @login_required
+@pemilik_required
 def produk_hapus(id):
     item = Product.query.get_or_404(id)
     nama = item.nama_jus

@@ -26,7 +26,11 @@
             <p class="text-sm text-amber-700 dark:text-amber-300">Waktunya bikin rencana belanja untuk besok.</p>
             <a href="{{ url_for('rencana.index') }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Buat Rencana Belanja &rarr;</a>
             {% elif status.status_rencana == 'tandai' %}
+            {% if current_user.is_pemilik %}
             <p class="text-sm text-amber-700 dark:text-amber-300">Sudah belanja? Tandai "Sudah Dibeli" supaya stok bertambah.</p>
+            {% else %}
+            <p class="text-sm text-amber-700 dark:text-amber-300">Rencana belanja sudah dibuat dan menunggu pemilik berbelanja.</p>
+            {% endif %}
             <a href="{{ url_for('rencana.detail', rencana_id=status.rencana.id) }}" class="text-xs text-blue-500 hover:underline mt-2 inline-block">Buka rencana belanja &rarr;</a>
             {% else %}
             <p class="text-sm text-brand-green dark:text-green-300">✓ Stok sudah direncanakan. Belanja berikutnya untuk {{ format_tanggal(status.dibutuhkan_lagi) }}.</p>

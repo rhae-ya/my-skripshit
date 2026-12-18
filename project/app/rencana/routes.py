@@ -1,13 +1,13 @@
 """
 Blueprint: Rencana Belanja
 ============================
-Halaman utama untuk pemilik (owner) - juga bisa dibuka admin.
-Pemilik memilih periode (3 / 7 / 14 hari), sistem menebak penjualan tiap jus dengan
-model Random Forest aktif, menghitung kebutuhan buah dari resep, membatasinya dengan
-masa simpan buah, lalu menguranginya dengan stok. Setiap rencana disimpan ke database.
+Karyawan (atau Pemilik) memilih periode (3 / 7 / 14 hari), sistem menebak penjualan tiap jus
+dengan model Random Forest aktif, menghitung kebutuhan buah dari resep, membatasinya dengan
+masa simpan buah, lalu menguranginya dengan stok. Setiap rencana disimpan ke database dan
+menjadi daftar belanja untuk Pemilik.
 
-Setelah belanja, pemilik menekan "Sudah Dibeli" (jumlahnya boleh diubah dulu) dan stok
-semua buah langsung bertambah.
+Setelah belanja, Pemilik menekan "Sudah Dibeli" (jumlahnya boleh diubah dulu) dan stok
+semua buah langsung bertambah. Tombol ini khusus Pemilik.
 """
 
 import json
@@ -17,6 +17,7 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 
+from app.auth.decorators import pemilik_required
 from app.extensions import db
 from app.models import ModelTraining, RencanaBelanja, RawMaterial
 from app.machine_learning.train import muat_model
@@ -91,6 +92,7 @@ def _baca_jumlah(teks):
 
 @rencana_bp.route("/<int:rencana_id>/dibeli", methods=["POST"])
 @login_required
+@pemilik_required
 def sudah_dibeli(rencana_id):
     """Tambahkan jumlah yang dibeli ke stok tiap buah, lalu tandai rencana ini sudah dibeli."""
     rencana = RencanaBelanja.query.get_or_404(rencana_id)
