@@ -6,11 +6,11 @@ from wtforms.validators import DataRequired, NumberRange
 
 
 class PredictionForm(FlaskForm):
-    product_id = SelectField("Produk Jus", coerce=int, validators=[DataRequired()])
+    product_id = SelectField("Produk Jus", coerce=int, validators=[DataRequired(message="Pilih produk jus")])
     bulan = SelectField(
         "Bulan",
         coerce=int,
-        validators=[DataRequired()],
+        validators=[DataRequired(message="Pilih bulan")],
         choices=[
             (1, "Januari"), (2, "Februari"), (3, "Maret"), (4, "April"),
             (5, "Mei"), (6, "Juni"), (7, "Juli"), (8, "Agustus"),
@@ -19,7 +19,8 @@ class PredictionForm(FlaskForm):
     )
     tahun = IntegerField(
         "Tahun",
-        validators=[DataRequired(), NumberRange(min=2020, max=2100)],
+        validators=[DataRequired(message="Tahun wajib diisi"),
+                    NumberRange(min=2020, max=2100, message="Tahun harus 2020 sampai 2100")],
         default=date.today().year,
     )
     submit = SubmitField("Prediksi Sekarang")

@@ -23,6 +23,14 @@ from app.services.satuan_service import (
 SAMA_DENGAN_STOK = ""  # nilai dropdown "Sama dengan satuan stok"
 
 
+def _nama_dipakai(nama, kecuali_id=None):
+    """True kalau nama bahan sudah dipakai bahan lain (tanpa membedakan huruf besar/kecil dan spasi tepi)."""
+    q = RawMaterial.query.filter(db.func.lower(db.func.trim(RawMaterial.nama_buah)) == (nama or "").strip().lower())
+    if kecuali_id is not None:
+        q = q.filter(RawMaterial.id != kecuali_id)
+    return q.first() is not None
+
+
 def _siapkan_pilihan(form, satuan_stok_lama=None, satuan_resep_lama=None):
     form.satuan.choices = pilihan_satuan(satuan_stok_lama)
     pilihan_resep = pilihan_satuan(satuan_resep_lama)
@@ -60,21 +68,24 @@ def bahan_tambah():
     _siapkan_pilihan(form)
 
     if form.validate_on_submit():
-        item = RawMaterial(
-            nama_buah=form.nama_buah.data,
-            satuan=form.satuan.data,
-            harga=form.harga.data,
-            stok_saat_ini=form.stok_saat_ini.data,
-            minimal_stok=form.minimal_stok.data,
-            masa_simpan_hari=form.masa_simpan_hari.data,
-        )
-        peringatan = _simpan_satuan(item, form)
-        db.session.add(item)
-        db.session.commit()
-        flash(f"Bahan baku '{item.nama_buah}' berhasil ditambahkan.", "success")
-        if peringatan:
-            flash(peringatan + " Isi konversi lewat Edit agar stok bisa dikurangi otomatis.", "warning")
-        return redirect(url_for("master.bahan_list"))
+        if _nama_dipakai(form.nama_buah.data):
+            form.nama_buah.errors.append("Nama bahan baku sudah dipakai bahan lain.")
+        else:
+            item = RawMaterial(
+                nama_buah=form.nama_buah.data.strip(),
+                satuan=form.satuan.data,
+                harga=form.harga.data,
+                stok_saat_ini=form.stok_saat_ini.data,
+                minimal_stok=form.minimal_stok.data,
+                masa_simpan_hari=form.masa_simpan_hari.data,
+            )
+            peringatan = _simpan_satuan(item, form)
+            db.session.add(item)
+            db.session.commit()
+            flash(f"Bahan baku '{item.nama_buah}' berhasil ditambahkan.", "success")
+            if peringatan:
+                flash(peringatan + " Isi konversi lewat Edit agar stok bisa dikurangi otomatis.", "warning")
+            return redirect(url_for("master.bahan_list"))
 
     return render_template("master/bahan/form.html", form=form, judul="Tambah Bahan Baku")
 
@@ -91,20 +102,23 @@ def bahan_edit(id):
         form.satuan_resep.data = normalisasi_satuan(item.satuan_resep) if item.satuan_resep else SAMA_DENGAN_STOK
 
     if form.validate_on_submit():
-        item.nama_buah = form.nama_buah.data
-        item.harga = form.harga.data
-        # Mengganti satuan TIDAK mengubah angka stok. Form menampilkan stok 2 desimal, jadi angka
-        # hanya diganti kalau admin benar-benar mengubahnya (menjaga presisi hasil pengurangan stok).
-        if Decimal(str(form.stok_saat_ini.data)).quantize(Decimal("0.01")) != Decimal(str(item.stok_saat_ini)).quantize(Decimal("0.01")):
-            item.stok_saat_ini = form.stok_saat_ini.data
-        item.minimal_stok = form.minimal_stok.data
-        item.masa_simpan_hari = form.masa_simpan_hari.data
-        peringatan = _simpan_satuan(item, form)
-        db.session.commit()
-        flash(f"Bahan baku '{item.nama_buah}' berhasil diperbarui.", "success")
-        if peringatan:
-            flash(peringatan + " Stok tidak akan dikurangi otomatis sebelum konversi diatur.", "warning")
-        return redirect(url_for("master.bahan_list"))
+        if _nama_dipakai(form.nama_buah.data, kecuali_id=item.id):
+            form.nama_buah.errors.append("Nama bahan baku sudah dipakai bahan lain.")
+        else:
+            item.nama_buah = form.nama_buah.data.strip()
+            item.harga = form.harga.data
+            # Mengganti satuan TIDAK mengubah angka stok. Form menampilkan stok 2 desimal, jadi angka
+            # hanya diganti kalau admin benar-benar mengubahnya (menjaga presisi hasil pengurangan stok).
+            if Decimal(str(form.stok_saat_ini.data)).quantize(Decimal("0.01")) != Decimal(str(item.stok_saat_ini)).quantize(Decimal("0.01")):
+                item.stok_saat_ini = form.stok_saat_ini.data
+            item.minimal_stok = form.minimal_stok.data
+            item.masa_simpan_hari = form.masa_simpan_hari.data
+            peringatan = _simpan_satuan(item, form)
+            db.session.commit()
+            flash(f"Bahan baku '{item.nama_buah}' berhasil diperbarui.", "success")
+            if peringatan:
+                flash(peringatan + " Stok tidak akan dikurangi otomatis sebelum konversi diatur.", "warning")
+            return redirect(url_for("master.bahan_list"))
 
     return render_template("master/bahan/form.html", form=form, judul="Edit Bahan Baku")
 

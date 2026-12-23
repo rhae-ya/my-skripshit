@@ -50,8 +50,10 @@ def user_tambah():
 @pemilik_required
 def user_edit(id):
     user = User.query.get_or_404(id)
+    # PasswordField tidak pernah menampilkan isinya, jadi hash lama tidak ikut tampil di form.
+    # (Dulu password.data dikosongkan di sini; akibatnya password baru yang diketik ikut terhapus
+    # sebelum divalidasi dan ganti password selalu gagal dengan pesan "Minimal 6 karakter".)
     form = UserForm(obj=user)
-    form.password.data = ""  # jangan tampilkan hash lama di form
     akun_sendiri = user.id == current_user.id
 
     if form.validate_on_submit():
