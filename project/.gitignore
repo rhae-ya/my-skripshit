@@ -8,6 +8,8 @@ app/uploads/*
 !app/uploads/.gitkeep
 app/reports/*
 !app/reports/.gitkeep
+# app/reports juga berisi kode blueprint laporan; kodenya tetap ikut di-commit
+!app/reports/*.py
 app/machine_learning/saved_models/
 .DS_Store
 *.log
